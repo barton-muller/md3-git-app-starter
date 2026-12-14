@@ -77,3 +77,23 @@ m-textfield { display: block; width: 100%; margin-bottom: 12px; }
   m-top-app-bar { position: fixed; inset: 0 0 auto var(--rail-w); height: 64px; }
   m-fab { bottom: 24px; }
 }
+
+.acct { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.avatar { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--mtrl-sys-color-primary-container); color: var(--mtrl-sys-color-on-primary-container); }
+.avatar .ico svg { width: 24px; height: 24px; }
+.repo-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+.repo-row m-select { flex: 1; min-width: 0; }
+.syncbtn { flex: none; margin-top: 4px; }
+.syncbtn.syncing { animation: spin 1s linear infinite; }
+.syncbtn.error { color: var(--mtrl-sys-color-error); }
+.repochip { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--mtrl-sys-color-outline); border-radius: 16px; background: none; text-align: left; cursor: pointer; }
+.repochip.need { border-color: var(--mtrl-sys-color-primary); border-width: 2px; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { display: flex; gap: 12px; padding-bottom: 12px; }
+.stepno { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--mtrl-sys-color-surface-container-highest); font-size: 14px; }
+.stepno.done { background: var(--mtrl-sys-color-primary); color: var(--mtrl-sys-color-on-primary); }
+.stepno .ico svg { width: 18px; height: 18px; }
+.stepbody { flex: 1; min-width: 0; }
+.steptitle { display: flex; align-items: center; justify-content: space-between; min-height: 40px; font-weight: 500; }
+m-split-button { display: inline-block; }
+m-list { --mtrl-list-bg: transparent; background: transparent; }

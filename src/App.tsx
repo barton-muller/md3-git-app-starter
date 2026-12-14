@@ -4,6 +4,7 @@ import { BRAND } from './brand';
 import { icon } from './icons';
 import { live } from './model';
 import { useStore } from './store';
+import { configured } from './sync';
 import { Ico } from './ui';
 import { Inbox } from './views/Inbox';
 import { Items } from './views/Items';
@@ -17,7 +18,7 @@ const read = (): View => { const h = location.hash.replace(/^#\/?/, '') as View;
 
 export function App() {
   const [view, setView] = useState<View>(read);
-  const { state, ready, status, undo, redo, canUndo, canRedo, sync } = useStore();
+  const { state, ready, status, undo, redo, canUndo, canRedo, sync, cfg } = useStore();
   useEffect(() => {
     const on = () => setView(read());
     window.addEventListener('hashchange', on);
@@ -33,9 +34,9 @@ export function App() {
     { id: 'tasks', label: 'Tasks', icon: icon('checklist') },
     { id: 'items', label: 'Items', icon: icon('category') },
     { id: 'inbox', label: 'Inbox', icon: icon('inbox'), badge: unread },
-    { id: 'settings', label: 'Settings', icon: icon('settings') },
+    { id: 'settings', label: 'Settings', icon: icon('settings'), badge: configured(cfg) ? 0 : 1 },
   ];
-  const cloud = { off: ['cloud_off', 'Not synced'], idle: ['cloud_done', 'Synced'], syncing: ['sync', 'Syncing'], error: ['sync_problem', 'Sync failed'] }[status];
+  const cloud = { off: ['cloud_off', configured(cfg) ? 'Not synced' : 'Set up sync'], idle: ['cloud_done', 'Synced'], syncing: ['sync', 'Syncing'], error: ['sync_problem', 'Sync failed'] }[status];
   const actions = (
     <>
       <button className={`sync ${status}`} onClick={() => (status === 'off' ? (location.hash = '#/settings') : void sync())} aria-label={`${cloud[1]}. ${status === 'off' ? 'Open settings' : 'Sync now'}`}>
