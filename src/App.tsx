@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react';
+import { AppShell, type ShellView } from './AppShell';
+import { BRAND } from './brand';
+import { icon } from './icons';
+import { live } from './model';
+import { useStore } from './store';
+import { Ico } from './ui';
+import { Inbox } from './views/Inbox';
+import { Items } from './views/Items';
+import { Settings } from './views/Settings';
+import { Tasks } from './views/Tasks';
+
+const IDS = ['tasks', 'items', 'inbox', 'settings'] as const;
+type View = (typeof IDS)[number];
+const TITLES: Record<View, string> = { tasks: 'Tasks', items: 'Items', inbox: 'Inbox', settings: 'Settings' };
+const read = (): View => { const h = location.hash.replace(/^#\/?/, '') as View; return IDS.includes(h) ? h : 'tasks'; };
+
+export function App() {
+  const [view, setView] = useState<View>(read);
+  const { state, ready, status, undo, canUndo, sync } = useStore();
+  useEffect(() => {
+    const on = () => setView(read());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  useEffect(() => { document.title = `${TITLES[view]} - ${BRAND.name}`; }, [view]);
+  if (!ready) return null;
+
+  const unread = live(state.inbox).filter((m) => !m.read).length;
+  const views: ShellView[] = [
+    { id: 'tasks', label: 'Tasks', icon: icon('checklist') },
+    { id: 'items', label: 'Items', icon: icon('category') },
+    { id: 'inbox', label: 'Inbox', icon: icon('inbox'), badge: unread },
+    { id: 'settings', label: 'Settings', icon: icon('settings') },
+  ];
+  const cloud = { off: ['cloud_off', 'Not synced'], idle: ['cloud_done', 'Synced'], syncing: ['sync', 'Syncing'], error: ['sync_problem', 'Sync failed'] }[status];
+  const actions = (
+    <>
+      <button className={`sync ${status}`} onClick={() => (status === 'off' ? (location.hash = '#/settings') : void sync())} aria-label={`${cloud[1]}. ${status === 'off' ? 'Open settings' : 'Sync now'}`}>
+        <Ico n={cloud[0]} />{cloud[1]}
+      </button>
+      <m-icon-button aria-label="Undo" icon={icon('undo')} disabled={canUndo ? undefined : true} onClick={undo} />
+    </>
+  );
+
+  return (
+    <AppShell views={views} active={view} onChange={(v) => { location.hash = `#/${v}`; }} title={TITLES[view]} actions={actions}
+      variant={new URLSearchParams(location.search).get('bar') === 'pill' ? 'pill' : 'bar'}>
+      {view === 'tasks' && <Tasks />}
+      {view === 'items' && <Items />}
+      {view === 'inbox' && <Inbox />}
+      {view === 'settings' && <Settings />}
+    </AppShell>
+  );
+}

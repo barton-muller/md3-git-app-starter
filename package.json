@@ -1,0 +1,28 @@
+{
+  "name": "md3-git-app-starter",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "git-as-backend": "git+https://github.com/barton-muller/git-as-backend.git#bc05dde45f837ee33c335af8d7fd987ecad4bb9d",
+    "idb-keyval": "^6.3.0",
+    "mtrl": "0.10.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@material-symbols/svg-400": "^0.40.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.2.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}
