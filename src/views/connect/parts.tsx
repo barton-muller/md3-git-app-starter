@@ -3,6 +3,7 @@ import type { RepoChoice } from 'git-as-backend/connect-ui';
 import { BRAND } from '../../brand';
 import { Dialog } from '../../Dialog';
 import { icon } from '../../icons';
+import { providerIcon } from '../../providerIcons';
 import { Ico } from '../../ui';
 import { useStore } from '../../store';
 import { configured, connectWithToken } from '../../sync';
@@ -52,7 +53,7 @@ export function Account({ c }: { c: Connect }) {
   const { provider, login } = c.state;
   return (
     <div className="acct">
-      <span className="avatar"><Ico n="account_circle" /></span>
+      <span className="avatar" aria-hidden="true" dangerouslySetInnerHTML={{ __html: providerIcon(provider ?? '') }} />
       <span className="item-text">
         <span className="item-name">{login || 'Signed in'}</span>
         <span className="item-note">{NAMES[provider ?? ''] ?? provider}</span>
@@ -88,7 +89,7 @@ export function SignedOut({ c }: { c: Connect }) {
       <p className="line">Sign in to keep your data in your own git repo.</p>
       <div className="actions-row">
         {c.state.providers.map((p) => (
-          <m-button key={p} variant="filled" icon={icon('login')} disabled={c.state.busy === 'signin' || undefined} onClick={() => void c.model.signIn(p)}>{NAMES[p] ?? p}</m-button>
+          <m-button key={p} variant="filled" icon={providerIcon(p)} disabled={c.state.busy === 'signin' || undefined} onClick={() => void c.model.signIn(p)}>{NAMES[p] ?? p}</m-button>
         ))}
         <m-button variant="text" icon={icon('key')} onClick={() => setToken(true)}>Access token</m-button>
       </div>
