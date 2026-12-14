@@ -19,7 +19,7 @@ Starter for small, local-first web apps that sync to the user's own git repo. Re
 
 ## Layout
 - `src/AppShell.tsx`: top bar, bottom bar, rail, pill. `src/Dialog.tsx`: wrapper for `<m-dialog>`.
-- `src/views/`: Tasks, Items, Inbox, Settings (+ `ConnectPanel`, the shared git-as-backend sign-in and repo step).
+- `src/views/`: Tasks, Items, Inbox, Settings (+ `connect/`: the sync steps, drawn over the headless `createConnectModel` from git-as-backend).
 - `src/sync.ts`, `src/syncCore.ts`: connect, store creation, three-way merge with `syncFiles`.
 - `src/sample.ts`: first-run test data.
 

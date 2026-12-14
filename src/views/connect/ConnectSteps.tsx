@@ -6,8 +6,8 @@ import { configured } from '../../sync';
 import { Account, NewRepoDialog, SignedOut, SyncButton, addExisting, useChoose, useEvent, useSyncLine } from './parts';
 import type { Connect } from './useConnect';
 
-// B: three numbered steps in one card. The repo step lists every repo as a radio row.
-export function VariantB({ c }: { c: Connect }) {
+// Three numbered steps in one card. The repo step lists every repo as a radio row.
+export function ConnectSteps({ c }: { c: Connect }) {
   const { cfg } = useStore();
   const choose = useChoose(c);
   const line = useSyncLine();
@@ -37,9 +37,9 @@ export function VariantB({ c }: { c: Connect }) {
           <m-radios key={c.state.repos.map((r) => r.full).join()} ref={radios} value={cfg?.repo ?? ''}>
             {c.state.repos.map((r) => <m-radio key={r.id} value={r.full}>{r.full}</m-radio>)}
           </m-radios>
-          <div className="actions-row">
-            <m-button variant="tonal" icon={icon('add')} onClick={() => setAdding(true)}>New repo</m-button>
-            {c.state.installUrl && <m-button variant="text" icon={icon('folder_open')} onClick={() => addExisting(c)}>Add existing</m-button>}
+          <div className="actgrid">
+            <m-button variant="outlined" icon={icon('add')} onClick={() => setAdding(true)}>New repo</m-button>
+            {c.state.installUrl && <m-button variant="outlined" icon={icon('folder_open')} onClick={() => addExisting(c)}>Add existing</m-button>}
           </div>
           {c.state.error && !adding && <p className="line err">{c.state.error}</p>}
         </>

@@ -97,3 +97,6 @@ m-textfield { display: block; width: 100%; margin-bottom: 12px; }
 .steptitle { display: flex; align-items: center; justify-content: space-between; min-height: 40px; font-weight: 500; }
 m-split-button { display: inline-block; }
 m-list { --mtrl-list-bg: transparent; background: transparent; }
+.actgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.actgrid > m-button { display: flex; width: 100%; }
+.actgrid > m-button::part(button) { width: 100%; justify-content: center; }

@@ -3,9 +3,7 @@ import { live } from '../model';
 import { useStore } from '../store';
 import { Section } from '../ui';
 import { useConnect } from './connect/useConnect';
-import { VariantA } from './connect/VariantA';
-import { VariantB } from './connect/VariantB';
-import { VariantC } from './connect/VariantC';
+import { ConnectSteps } from './connect/ConnectSteps';
 
 export function Settings() {
   const { state, clearSamples } = useStore();
@@ -15,10 +13,7 @@ export function Settings() {
 
   return (
     <>
-      <p className="line">Three ways to connect, for comparison. They share one state: choosing a repo in one shows in all.</p>
-      <Section title="A: account, repo select, split button"><VariantA c={c} /></Section>
-      <Section title="B: steps"><VariantB c={c} /></Section>
-      <Section title="C: row that opens a dialog"><VariantC c={c} /></Section>
+      <Section title="Sync"><ConnectSteps c={c} /></Section>
       <Section title="Data">
         <p className="line">{counts}.</p>
         {samples > 0 && (

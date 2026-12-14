@@ -87,11 +87,11 @@ export function SignedOut({ c }: { c: Connect }) {
   return (
     <>
       <p className="line">Sign in to keep your data in your own git repo.</p>
-      <div className="actions-row">
+      <div className="actgrid">
         {c.state.providers.map((p) => (
           <m-button key={p} variant="filled" icon={providerIcon(p)} disabled={c.state.busy === 'signin' || undefined} onClick={() => void c.model.signIn(p)}>{NAMES[p] ?? p}</m-button>
         ))}
-        <m-button variant="text" icon={icon('key')} onClick={() => setToken(true)}>Access token</m-button>
+        <m-button variant="filled" icon={icon('key')} onClick={() => setToken(true)}>Access token</m-button>
       </div>
       {c.state.error && <p className="line err">{c.state.error}</p>}
       <Dialog open={token} title="Connect with an access token" onClose={() => setToken(false)}
