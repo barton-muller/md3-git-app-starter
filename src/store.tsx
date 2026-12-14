@@ -15,7 +15,9 @@ interface Api {
   put: <K extends Kind>(kind: K, rec: Partial<State[K][string]> & { id?: string }) => string;
   remove: (kind: Kind, id: string) => void;
   undo: () => void;
+  redo: () => void;
   canUndo: boolean;
+  canRedo: boolean;
   clearSamples: () => void;
   cfg: SyncConfig | null;
   setCfg: (c: SyncConfig | null) => void;
@@ -45,7 +47,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState('');
   const [lastSynced, setLastSynced] = useState<number | null>(null);
   const undoRef = useRef<UndoStep[][]>([]);
-  const [undoDepth, setUndoDepth] = useState(0);
+  const redoRef = useRef<UndoStep[][]>([]);
+  const [depth, setDepth] = useState({ undo: 0, redo: 0 });
   const stateRef = useRef(state);
   const cfgRef = useRef(cfg);
   const baseRef = useRef<SyncBase | null>(null);
@@ -55,9 +58,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   stateRef.current = state;
   cfgRef.current = cfg;
 
+  const sizes = () => setDepth({ undo: undoRef.current.length, redo: redoRef.current.length });
+  // A new edit starts a new history: redo is cleared.
   const pushUndo = useCallback((step: UndoStep[]) => {
     undoRef.current = [...undoRef.current.slice(-19), step];
-    setUndoDepth(undoRef.current.length);
+    redoRef.current = [];
+    sizes();
   }, []);
 
   const commit = useCallback((next: State) => {
@@ -115,21 +121,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     later();
   }, [commit, later, pushUndo]);
 
-  // Undo puts the old record back with a fresh `updatedAt`, so it syncs and never reverts other devices' edits.
-  const undo = useCallback(() => {
-    const step = undoRef.current.pop();
-    if (!step) return;
-    setUndoDepth(undoRef.current.length);
+  // Undo and redo put a record back with a fresh `updatedAt`, so the step syncs and never reverts other devices' edits.
+  // Each returns the step that reverses it, so the other direction can run next.
+  const apply = useCallback((step: UndoStep[]) => {
     let next = stateRef.current;
+    const reverse: UndoStep[] = [];
     for (const st of step) {
       const cur = next[st.kind] as Record<string, Rec>;
       const old = cur[st.id];
+      reverse.push({ kind: st.kind, id: st.id, prev: old });
       const restored = st.prev ? { ...st.prev, updatedAt: Date.now() } : old && { ...old, deleted: true, updatedAt: Date.now() };
       if (restored) next = { ...next, [st.kind]: { ...cur, [st.id]: restored } };
     }
     commit(next);
     later();
+    return reverse;
   }, [commit, later]);
+
+  const undo = useCallback(() => {
+    const step = undoRef.current.pop();
+    if (!step) return;
+    redoRef.current.push(apply(step));
+    sizes();
+  }, [apply]);
+
+  const redo = useCallback(() => {
+    const step = redoRef.current.pop();
+    if (!step) return;
+    undoRef.current.push(apply(step));
+    sizes();
+  }, [apply]);
 
   const clearSamples = useCallback(() => {
     const s = stateRef.current;
@@ -176,7 +197,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [sync]);
 
   const api = useMemo<Api>(() => ({
-    ready, state, put, remove, undo, canUndo: undoDepth > 0, clearSamples, cfg, setCfg, auth, refreshAuth, status, message, lastSynced, sync,
-  }), [ready, state, put, remove, undo, undoDepth, clearSamples, cfg, setCfg, auth, refreshAuth, status, message, lastSynced, sync]);
+    ready, state, put, remove, undo, redo, canUndo: depth.undo > 0, canRedo: depth.redo > 0, clearSamples, cfg, setCfg, auth, refreshAuth, status, message, lastSynced, sync,
+  }), [ready, state, put, remove, undo, depth, undo, redo, clearSamples, cfg, setCfg, auth, refreshAuth, status, message, lastSynced, sync]);
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
