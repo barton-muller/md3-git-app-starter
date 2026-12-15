@@ -52,6 +52,7 @@ In the repository settings, Pages, set the source to GitHub Actions. Then every 
 ```sh
 npm run usage     # tokens, cost and footprint estimate for this project
 npm run badge     # writes .usage-badge/{tokens,cost,energy}.json; commit them
+npm run hook      # once per clone: git pre-commit hook refreshes the badge on every commit
 ```
 Badge for the README (replace user and repo):
 `![Claude tokens](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/USER/REPO/main/.usage-badge/tokens.json)`
@@ -63,7 +64,8 @@ Need the shared shell: `cd ~/dev/appdev/env && nix develop`, and `gitea-up` for 
 - `npm run test:ui`: Playwright on phone and desktop against the production build.
 
 ## Optional: desktop and Android with Tauri
-Ignore `src-tauri/` for a web-only app. Otherwise set `identifier` and `productName` in `src-tauri/tauri.conf.json`, then:
+Ignore `src-tauri/` for a web-only app. Otherwise set `identifier` (reverse-domain, currently `eu.mullerwager.md3starter`) and `productName` in `src-tauri/tauri.conf.json`, then run `npx tauri android init --ci` again and re-apply `MainActivity.kt` (it lives in `gen/`, which is regenerated; copy the inset code from git history). Then:
+- `npm run test:tauri`: desktop smoke test (builds, launches, checks no panic and a WebView process).
 - `npm run tauri dev` (desktop), `npm run tauri build`.
 - Android (SDK, NDK and emulator come from home-manager): `npm run tauri android build -- --debug --apk --target aarch64`, install with `adb install -r`. An emulator named `appdev-pixel` exists: `emulator -avd appdev-pixel`. A headless emulator is slow on first boot (System UI may ask to wait).
 - Android insets are handled natively in `MainActivity.kt`, not in CSS.

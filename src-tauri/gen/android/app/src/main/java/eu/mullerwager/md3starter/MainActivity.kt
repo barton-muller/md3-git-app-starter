@@ -1,4 +1,4 @@
-package eu.example.md3starter
+package eu.mullerwager.md3starter
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge

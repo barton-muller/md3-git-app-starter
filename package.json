@@ -12,7 +12,9 @@
     "badge": "uv run --project tools/usage-tracker usage-tracker badge \"${npm_package_name}\" --out .usage-badge",
     "test:ui": "playwright test",
     "test:host": "node scripts/check-host.mjs",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "hook": "uv run --project tools/usage-tracker usage-tracker install-hook",
+    "test:tauri": "node scripts/check-tauri.mjs"
   },
   "dependencies": {
     "git-as-backend": "git+https://github.com/barton-muller/git-as-backend.git#dbd4feb168e850854854262769ea64e153df5d6c",
