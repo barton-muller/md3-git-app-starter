@@ -45,3 +45,13 @@ In the repository settings, Pages, set the source to GitHub Actions. Then every 
 - Files in the repo are not encrypted. Use a private repo.
 - Reads can lag a few seconds behind a write on GitHub.
 - mtrl is pre-1.0. Pin its version (done in `package.json`) and read its changelog before upgrading.
+
+## Claude usage badge
+`tools/usage-tracker/` reads your local Claude Code transcripts (stdlib Python, run with `uv`). The project name is the folder name, so rename `name` in `package.json` to match your repo folder.
+
+```sh
+npm run usage     # tokens, cost and footprint estimate for this project
+npm run badge     # writes .usage-badge/{tokens,cost,energy}.json; commit them
+```
+Badge for the README (replace user and repo):
+`![Claude tokens](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/USER/REPO/main/.usage-badge/tokens.json)`
