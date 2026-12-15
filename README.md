@@ -55,3 +55,15 @@ npm run badge     # writes .usage-badge/{tokens,cost,energy}.json; commit them
 ```
 Badge for the README (replace user and repo):
 `![Claude tokens](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/USER/REPO/main/.usage-badge/tokens.json)`
+
+## Test and run recipes
+Need the shared shell: `cd ~/dev/appdev/env && nix develop`, and `gitea-up` for the host test.
+- `npm test`: model and sync against in-memory fakes, no network.
+- `npm run test:host`: two-device sync against a real git server (local Gitea; set `HOST_URL`/`HOST_TOKEN` for GitHub or GitLab, it uses a throwaway branch).
+- `npm run test:ui`: Playwright on phone and desktop against the production build.
+
+## Optional: desktop and Android with Tauri
+Ignore `src-tauri/` for a web-only app. Otherwise set `identifier` and `productName` in `src-tauri/tauri.conf.json`, then:
+- `npm run tauri dev` (desktop), `npm run tauri build`.
+- Android (SDK, NDK and emulator come from home-manager): `npm run tauri android build -- --debug --apk --target aarch64`, install with `adb install -r`. An emulator named `appdev-pixel` exists: `emulator -avd appdev-pixel`. A headless emulator is slow on first boot (System UI may ask to wait).
+- Android insets are handled natively in `MainActivity.kt`, not in CSS.
