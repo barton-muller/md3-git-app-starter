@@ -69,3 +69,9 @@ Ignore `src-tauri/` for a web-only app. Otherwise set `identifier` (reverse-doma
 - `npm run tauri dev` (desktop), `npm run tauri build`.
 - Android (SDK, NDK and emulator come from home-manager): `npm run tauri android build -- --debug --apk --target aarch64`, install with `adb install -r`. An emulator named `appdev-pixel` exists: `emulator -avd appdev-pixel`. A headless emulator is slow on first boot (System UI may ask to wait).
 - Android insets are handled natively in `MainActivity.kt`, not in CSS.
+
+## Sign in through the system browser (Tauri)
+Inside the Tauri window `src/auth.ts` opens the sign-in page in the default browser and catches the redirect on a loopback address (`http://127.0.0.1:<port>/`, RFC 8252), then finishes the sign-in and reloads. Needs git-as-backend with the browser sign-in options, plus, once per provider:
+- list `http://127.0.0.1` as a callback URL on the GitHub App, and on the GitLab and Codeberg apps (GitLab may need the exact port);
+- add `http://127.0.0.1` and `tauri://localhost` (and `http://tauri.localhost` for Windows and Android) to the relay's `ALLOWED_ORIGINS`.
+Until then use an access token. The web build is unaffected.
