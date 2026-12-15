@@ -15,7 +15,8 @@
     "tauri": "tauri",
     "hook": "uv run --project tools/usage-tracker usage-tracker install-hook",
     "test:tauri": "node scripts/check-tauri.mjs",
-    "test:ui:host": "playwright test -c playwright.host.config.ts"
+    "test:ui:host": "playwright test -c playwright.host.config.ts",
+    "test:android": "node scripts/check-android.mjs"
   },
   "dependencies": {
     "git-as-backend": "github:barton-muller/git-as-backend#v0.5.3",
