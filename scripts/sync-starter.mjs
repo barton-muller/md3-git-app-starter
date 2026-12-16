@@ -105,7 +105,7 @@ try {
     }
   }
 
-  if (!dry) writeFileSync(STATE, JSON.stringify({ repo, version: ref, commit: sha }, null, 2) + '\n');
+  if (!dry) writeFileSync(STATE, JSON.stringify({ ...state, repo, version: ref, commit: sha }, null, 2) + '\n');
 
   const list = (t, a) => (a.length ? `\n**${t}** (${a.length})\n${a.map((x) => `- ${x}`).join('\n')}\n` : '');
   const md = `Starter ${state.version ?? '(first sync)'} -> **${ref}** (${sha}) from ${repo.replace(/\.git$/, '')}\n` +

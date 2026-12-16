@@ -40,7 +40,7 @@ node scripts/sync-starter.mjs            # update to the newest release
 node scripts/sync-starter.mjs --ref v0.3.0
 npm install && npm test
 ```
-The script records the version it synced to in `.starter.json` (commit it).
+The script records the version it synced to in `.starter.json` (commit it). Other keys in that file are kept, for example `"skipChecks": ["hex"]` to switch off a `check:starter` check that does not fit the app (say why in the README or AGENTS.md).
 
 ## An app made before this existed
 

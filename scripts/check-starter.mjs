@@ -78,7 +78,7 @@ if (!isStarter && existsSync('README.md')) {
   const r = read('README.md');
   const heads = ['## Install', '## Your data', '## Features', '## About this project', '## For developers', '## Licence'].filter((h) => !r.includes(h));
   need('readme', !heads.length && !/\{\{/.test(r), heads.length ? `README.md lacks: ${heads.join(', ')}` : /\{\{/.test(r) ? 'README.md still has {{placeholders}}' : 'README.md follows the template');
-  hint('badges', /actions\/workflows\/deploy\.yml/.test(r) && /usage-badge\/tokens\.json/.test(r), 'README has the deploy and Claude usage badges');
+  hint('badges', /actions\/workflows\/deploy\.yml/.test(r) && /usage-badge(\/|%2F)tokens\.json/.test(r), 'README has the deploy and Claude usage badges');
   hint('readme-image', /docs\/img\//.test(r), 'README shows screenshots from docs/img/');
 }
 
