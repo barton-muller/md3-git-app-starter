@@ -20,7 +20,7 @@ This is the specification. An app that meets it gets the shared look, sync, sign
 
 ## 3. Files the app owns and files the starter owns
 - MUST NOT edit managed files in the app (`starter.json`, `managed`). Change the starter and release it, or list the file in `.starter-ignore` with a reason in a comment. `npm run check:starter` fails when a managed file differs from the synced version.
-- MUST keep what managed code imports from app files: `model.ts` exports `State`, `DATA_README`, `toFiles`, `fromFiles`, `isDataPath`, `mergeFile`, `mergeState`, `emptyState`; `store.tsx` exports `useStore()`; `brand.ts` exports `BRAND`; `icons.ts` exports `icon()`.
+- MUST keep what managed code imports from app files: `model.ts` exports `State`, `DATA_README`, `toFiles`, `fromFiles`, `isDataPath`, `mergeFile`, `mergeState`, `emptyState`; `store.tsx` exports `useStore()`; `brand.ts` exports `BRAND`; `icons.ts` exports `icon()`; `gacbKinds.ts` exports `GACB_KINDS`, the label, tick field and record fields of every kind in `model.ts` (used by the share dialog).
 - Watched files (`src-tauri/`, `main.tsx`, `store.tsx`, `App.tsx`, `styles.css`, `views/Settings.tsx`, `icons.ts`) are the app's, but the sync reports when the starter's version differs. Read the release notes.
 
 ## 4. Data

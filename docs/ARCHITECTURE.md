@@ -69,6 +69,10 @@ Limits: it is a few JSON files, not a database. Files are not encrypted, so the 
 
 Inside the Tauri shell the window is not a page the host can redirect to. So the app opens the sign-in in the system browser (`tauri-plugin-opener`) and listens on a loopback address `http://127.0.0.1:<port>/` (`tauri-plugin-oauth`, RFC 8252). The browser shows a themed "You are signed in" page (`src/signedIn.ts`) and the app finishes the sign-in and reloads. This needs `http://127.0.0.1` registered as a callback on each provider app, and `http://127.0.0.1`, `tauri://localhost` and `http://tauri.localhost` in the relay's `ALLOWED_ORIGINS`.
 
+## Sharing with other people (gacb)
+
+`src/gacb.ts` and `src/views/gacb/` are an optional add-on for [git-as-backend-central](https://github.com/barton-muller/git-as-backend-central): the owner creates a share link that lets someone else tick off, create or delete records of chosen kinds, without ever receiving the owner's git token. One share per kind is made behind the scenes and bundled into one link. `src/gacbKinds.ts` (app-owned) says which kinds exist, their labels, tick fields and record fields. Settings shows a *Share* card. `npm run test:gacb` proves it end to end against a local copy of the central service (needs `git-as-backend-central` next to the repo: `npm install git-as-backend-central@file:../git-as-backend-central --no-save`). An app that does not want it deletes the add-on files and the few `kind === 'gacb'` branches in `sync.ts`.
+
 ## UI
 
 - **mtrl** (md3.io): Material 3 Expressive web components. Register a component with its `define*()` call and import its stylesheet in `src/main.tsx`; only what you register is bundled. Colours and shapes come from `--mtrl-sys-*` tokens. No hard-coded colours in components.

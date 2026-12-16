@@ -69,6 +69,8 @@ const shell = existsSync('src/shell.css') ? read('src/shell.css') : '';
 need('css-layer', /@layer shell\s*\{/.test(shell), 'shell.css is in @layer shell (app CSS can override it)');
 const model = existsSync('src/model.ts') ? read('src/model.ts') : '';
 const names = ['DATA_README', 'toFiles', 'fromFiles', 'isDataPath', 'mergeFile', 'mergeState', 'emptyState'].filter((n) => !new RegExp(`export (const|function|interface|type) ${n}\\b`).test(model));
+const gk = existsSync('src/gacb.ts') && !existsSync('src/gacbKinds.ts');
+need('gacb-kinds', !gk, gk ? 'src/gacb.ts needs src/gacbKinds.ts (GACB_KINDS: label, tick, fields per kind in model.ts)' : 'gacb kinds file present or gacb not used');
 need('model', !names.length, names.length ? `model.ts must export: ${names.join(', ')}` : 'model.ts exports what the managed sync code needs');
 
 // 6. README follows docs/README.template.md

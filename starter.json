@@ -56,7 +56,8 @@
     "src/views/Settings.tsx",
     "src/icons.ts",
     "index.html",
-    ".gitignore"
+    ".gitignore",
+    "src/gacbKinds.ts"
   ],
   "packageJson": {
     "scripts": [

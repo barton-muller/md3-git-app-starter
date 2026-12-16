@@ -18,14 +18,13 @@ import { createShares, revokeShare, GACB_ENDPOINT, type KindGrant, type ShareInf
 import { configured, type GacbConfig, type GacbShareRef } from '../../sync';
 import { useStore } from '../../store';
 import { get, set } from '../../storage';
+import { GACB_KINDS } from '../../gacbKinds.ts';
 import { KINDS, type Kind } from '../../model.ts';
 import { Step } from '../connect/ConnectSteps';
 
-const KIND_LABEL: Record<Kind, string> = { tasks: 'Tasks', items: 'Items', inbox: 'Inbox' };
 // Which checkboxes make sense for each kind — tick only applies where model.ts has a boolean toggle field
 // (Task.done); every kind can offer create/delete, since every kind is a plain record map with a
 // deleted-tombstone convention (model.ts's own rule, never a literal key removal).
-const TICKABLE: Partial<Record<Kind, boolean>> = { tasks: true };
 
 // One link the owner has created: one gacb share per granted kind, bundled together. Stored locally (this
 // device only — gacb itself has no "list my shares" endpoint) so they can be shown and revoked later.
@@ -88,7 +87,7 @@ function CreateShareDialog({ onClose, onCreated }: { onClose: () => void; onCrea
       const shares = await createShares(`${server}/${cfg.repo}`, token, auth.login || auth.provider, scope, picked);
       const owned: OwnedShare = {
         id: Math.random().toString(36).slice(2),
-        name: name.trim() || picked.map((g) => KIND_LABEL[g.kind]).join(', '),
+        name: name.trim() || picked.map((g) => GACB_KINDS[g.kind].label).join(', '),
         createdAt: Date.now(),
         scope, grants: picked, shares,
       };
@@ -114,9 +113,9 @@ function CreateShareDialog({ onClose, onCreated }: { onClose: () => void; onCrea
       <p className="line sub">What they can do</p>
       {KINDS.map((k) => (
         <div className="grant-kind" key={k}>
-          <p className="line grant-kind-label">{KIND_LABEL[k]}</p>
+          <p className="line grant-kind-label">{GACB_KINDS[k].label}</p>
           <div className="grant-kind-boxes">
-            {TICKABLE[k] && <m-checkbox checked={grants[k].tick} onChange={() => toggle(k, 'tick')}>Tick off</m-checkbox>}
+            {GACB_KINDS[k].tick && <m-checkbox checked={grants[k].tick} onChange={() => toggle(k, 'tick')}>Tick off</m-checkbox>}
             <m-checkbox checked={grants[k].create} onChange={() => toggle(k, 'create')}>Add new</m-checkbox>
             <m-checkbox checked={grants[k].delete} onChange={() => toggle(k, 'delete')}>Delete</m-checkbox>
           </div>
@@ -191,7 +190,7 @@ export function ShareCard() {
 export function SharedListStep() {
   const { cfg, setCfg, status, message } = useStore();
   const name = cfg?.kind === 'gacb' ? cfg.callerId : undefined;
-  const kinds = cfg?.kind === 'gacb' ? cfg.shares.map((s) => KIND_LABEL[s.grant.kind]).join(', ') : '';
+  const kinds = cfg?.kind === 'gacb' ? cfg.shares.map((s) => GACB_KINDS[s.grant.kind].label).join(', ') : '';
   return (
     <ol className="steps">
       <Step n={1} title="Shared list" done body={
@@ -256,7 +255,7 @@ export function JoinShareDialog({ scope, refs, onClose }: { scope: ShareScope; r
 
   const needsSignIn = scope === 'verified' && !auth;
   const canJoin = scope === 'verified' ? !!auth : !!name.trim();
-  const kinds = refs.map((r) => KIND_LABEL[r.grant.kind]).join(', ');
+  const kinds = refs.map((r) => GACB_KINDS[r.grant.kind].label).join(', ');
   return (
     <Dialog open title="Join shared list" onClose={onClose}
       actions={<>

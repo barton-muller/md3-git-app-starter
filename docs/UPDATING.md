@@ -20,6 +20,7 @@ Managed code imports a few names from files you own. Keep them when you change t
 - `src/store.tsx`: `useStore()` with `cfg`, `setCfg`, `auth`, `refreshAuth`, `status`, `sync`, `lastSynced`, `message`.
 - `src/brand.ts`: `BRAND` with `name`, `short`, `tagline`, `storage`, `folder`, `repo`, `theme`, `auth`.
 - `src/icons.ts`: `icon(name)`.
+- `src/gacbKinds.ts`: `GACB_KINDS`, one entry per kind in `model.ts` (label, tick field, record fields), used by the share dialog.
 
 ## How updates arrive
 

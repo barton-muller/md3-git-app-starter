@@ -9,7 +9,8 @@
 // multiShareStore builds to make that bundle look like one store to the rest of the sync code).
 import { Conflict, type Store } from 'git-as-backend/store';
 import { BRAND } from './brand.ts';
-import { FILE, type Kind } from './model.ts';
+import { GACB_KINDS } from './gacbKinds.ts';
+import { FILE, KINDS, type Kind } from './model.ts';
 import type { ProviderId } from './auth.ts';
 
 export const GACB_ENDPOINT = (import.meta.env?.VITE_GACB_ENDPOINT as string | undefined) || 'https://git-as-backend-central.barton-fna.workers.dev';
@@ -25,15 +26,8 @@ export type ShareScope = 'verified' | 'anyone';
 // op kind is unused here for that reason — this app never removes a key, only tombstones it).
 export interface KindGrant { kind: Kind; tick?: boolean; create?: boolean; delete?: boolean }
 
-const TICK_FIELD: Partial<Record<Kind, string>> = { tasks: 'done' };
-
-// Builds the record-shape fields an addRecord op can set, for one kind. Keeps CREATE's allowed fields in
-// sync with model.ts's own record shapes, rather than hand-duplicating them per kind.
-const RECORD_FIELDS: Record<Kind, { field: string; valueType: 'boolean' | 'string' }[]> = {
-  tasks: [{ field: 'text', valueType: 'string' }, { field: 'done', valueType: 'boolean' }],
-  items: [{ field: 'name', valueType: 'string' }, { field: 'note', valueType: 'string' }, { field: 'icon', valueType: 'string' }],
-  inbox: [{ field: 'title', valueType: 'string' }, { field: 'body', valueType: 'string' }, { field: 'read', valueType: 'boolean' }],
-};
+// The first kind with a tick field: what the check script and the tick-only helpers share. Per-kind details are in gacbKinds.ts (app-owned).
+const TICK_KIND = KINDS.find((k) => GACB_KINDS[k].tick);
 
 // One gacb object permission per granted kind. 'verified': gacb checks the invitee's identity against the
 // host itself before they can join. 'anyone': whoever has the link can join as a self-chosen name, no
@@ -41,13 +35,13 @@ const RECORD_FIELDS: Record<Kind, { field: string; valueType: 'boolean' | 'strin
 // link can claim any name).
 export function kindPermission(grant: KindGrant, scope: ShareScope) {
   const ops: Record<string, unknown>[] = [];
-  const tickField = TICK_FIELD[grant.kind];
+  const tickField = GACB_KINDS[grant.kind].tick;
   if (grant.tick && tickField) ops.push({ kind: 'setField', field: tickField, valueType: 'boolean', scope: 'any' });
   // No allowOverwrite: append-only (gacb's permission.js) — an invitee with `create` can add a new record
   // but never edit an existing one, including one of their own. Fine for the demo's own kinds, none of
   // which have a separate edit op; the UI (Items.tsx) blocks opening an existing item for edit under a
   // gacb config outright, rather than letting a save attempt fail with a bare sync error.
-  if (grant.create) ops.push({ kind: 'addRecord', scope: 'any', fields: RECORD_FIELDS[grant.kind] });
+  if (grant.create) ops.push({ kind: 'addRecord', scope: 'any', fields: GACB_KINDS[grant.kind].fields });
   if (grant.delete) ops.push({ kind: 'setField', field: 'deleted', valueType: 'boolean', scope: 'any' });
   return {
     path: { kind: 'file', name: FILE(grant.kind) },
@@ -59,7 +53,7 @@ export function kindPermission(grant: KindGrant, scope: ShareScope) {
 
 // Back-compat default used by the gacb check script and any caller not yet updated for the full builder.
 export function tickOnlyPermission(scope: ShareScope) {
-  return kindPermission({ kind: 'tasks', tick: true }, scope);
+  return kindPermission({ kind: TICK_KIND!, tick: true }, scope);
 }
 
 // gacb's own fixed error vocabulary (git-as-backend-central/src/index.js's `known` list) translated to
@@ -98,7 +92,7 @@ export async function createShares(repoUrl: string, hostToken: string, ownerId: 
 }
 
 export async function createTickOnlyShare(repoUrl: string, hostToken: string, ownerId: string, scope: ShareScope, endpoint = GACB_ENDPOINT): Promise<ShareInfo> {
-  const [share] = await createShares(repoUrl, hostToken, ownerId, scope, [{ kind: 'tasks', tick: true }], endpoint);
+  const [share] = await createShares(repoUrl, hostToken, ownerId, scope, [{ kind: TICK_KIND!, tick: true }], endpoint);
   return share!;
 }
 
