@@ -1,21 +1,6 @@
 import { syncFiles, type SyncBase } from 'git-as-backend/merge';
 import type { Store } from 'git-as-backend/store';
-import { fromFiles, isDataPath, mergeFile, mergeState, toFiles, type State } from './model.ts';
-
-export const DATA_README = `# Data folder
-
-Written by the app. Each file holds one kind of record as JSON, keyed by id.
-
-- \`tasks.json\`: \`{ text, done }\`
-- \`items.json\`: \`{ name, note, icon }\`
-- \`inbox.json\`: \`{ title, body, read, at }\`
-
-Every record also has \`id\` (its key) and \`updatedAt\` (epoch milliseconds). When you edit by hand or with a script:
-
-1. Set \`updatedAt\` to now on every record you change. The newest \`updatedAt\` wins when devices merge.
-2. Never remove a record. Set \`"deleted": true\` and bump \`updatedAt\`, so the delete reaches other devices.
-3. Keep ids unique across the file.
-`;
+import { DATA_README, fromFiles, isDataPath, mergeFile, mergeState, toFiles, type State } from './model.ts';
 
 export interface SyncOutcome { state: State; base: SyncBase | null; pushed: number }
 

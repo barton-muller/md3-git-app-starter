@@ -1,7 +1,7 @@
 {
   "name": "md3-git-app-starter",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,7 +17,9 @@
     "test:tauri": "node scripts/check-tauri.mjs",
     "test:ui:host": "playwright test -c playwright.host.config.ts",
     "test:android": "node scripts/check-android.mjs",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "sync:starter": "node scripts/sync-starter.mjs",
+    "rename": "node scripts/rename.mjs"
   },
   "dependencies": {
     "@fabianlars/tauri-plugin-oauth": "^2.1.0",

@@ -1,6 +1,7 @@
 {
   "$comment": "Which files an app made from the starter takes over from it (scripts/sync-starter.mjs). See docs/UPDATING.md.",
   "managed": [
+    ".github/workflows/check.yml",
     ".github/workflows/deploy.yml",
     ".github/workflows/release.yml",
     ".github/workflows/sync-starter.yml",
@@ -54,8 +55,33 @@
     ".gitignore"
   ],
   "packageJson": {
-    "scripts": ["dev", "build", "preview", "usage", "badge", "hook", "tauri", "test:ui", "test:host", "test:ui:host", "test:tauri", "test:android", "screenshots"],
-    "dependencies": ["git-as-backend", "mtrl", "react", "react-dom", "idb-keyval", "@tauri-apps/api", "@tauri-apps/plugin-opener", "@fabianlars/tauri-plugin-oauth"],
+    "scripts": [
+      "dev",
+      "build",
+      "preview",
+      "usage",
+      "badge",
+      "hook",
+      "tauri",
+      "test:ui",
+      "test:host",
+      "test:ui:host",
+      "test:tauri",
+      "test:android",
+      "screenshots",
+      "sync:starter",
+      "rename"
+    ],
+    "dependencies": [
+      "git-as-backend",
+      "mtrl",
+      "react",
+      "react-dom",
+      "idb-keyval",
+      "@tauri-apps/api",
+      "@tauri-apps/plugin-opener",
+      "@fabianlars/tauri-plugin-oauth"
+    ],
     "devDependencies": "*"
   }
 }

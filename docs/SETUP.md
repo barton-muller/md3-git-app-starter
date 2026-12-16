@@ -4,10 +4,8 @@ One-time steps for a repo made from this starter. Everything else is automatic.
 
 ## 1. Make your copy
 Use *Use this template* on GitHub, or copy the folder. Then:
-1. `src/brand.ts`: name, `storage`, `folder`, `repo`, `theme`.
-2. `package.json`: `name` (the repo folder name) and `version`.
-3. `src-tauri/tauri.conf.json`: `productName` and `identifier` (reverse domain, for example `com.example.myapp`). Skip `src-tauri/` if you only want a web app.
-4. Replace the example views and data kinds (see the README, *Make it yours*).
+1. `node scripts/rename.mjs --name "My App" --id com.example.myapp --repo you/my-app`. It sets `src/brand.ts`, `package.json`, `index.html`, the Tauri product name and identifier and the Android package. Skip the Tauri parts by ignoring `src-tauri/` if you only want a web app.
+2. Replace the example views and data kinds. The full walk-through is [BUILDING.md](BUILDING.md).
 
 ## 2. Deploy the web app
 Repository *Settings, Pages, Source: GitHub Actions* (or run `scripts/setup-release.sh`, which turns it on). Every push to `main` runs the tests, builds and publishes to `https://<owner>.github.io/<repo>/`.
@@ -22,7 +20,7 @@ Run once, from the repo folder:
 ```
 scripts/setup-release.sh
 ```
-It makes an Android signing key (kept in `~/.config/appdev/android-keys/`, one per repo), stores it as the GitHub secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_PASSWORD` and `ANDROID_KEY_ALIAS`, and enables Pages. Back up that folder: with a lost key, installed copies can never be updated.
+It makes an Android signing key (kept in `~/.config/appdev/android-keys/`, one per repo), stores it as the GitHub secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_PASSWORD` and `ANDROID_KEY_ALIAS`, enables Pages and lets Actions open pull requests (for the starter sync). Back up that folder: with a lost key, installed copies can never be updated.
 
 Then a release is a version bump: change `version` in `package.json`, push to `main`. `.github/workflows/release.yml` builds the APK and DMG and attaches them to a GitHub Release `v<version>`. To try it without releasing: `gh workflow run Release` (artifacts only).
 

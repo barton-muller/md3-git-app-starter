@@ -31,20 +31,21 @@ A repo that makes starting a small app easy and consistent. You get the app **an
 - **Release automation:** bump `version` in `package.json` and push. CI builds a signed APK and a DMG and attaches them to a GitHub Release. Obtainium can follow it.
 - **Tests:** model and sync, phone and desktop UI (Playwright), two-device sync against a real git server, and launch tests for the desktop and Android shells.
 - **Versions in Settings:** the web content build and the installed app shell, so you can see when they drift apart.
+- **Updates from the starter:** apps made from it get a weekly pull request with the starter's newer shared files (workflows, sign-in, layout, shells). Your own files are never touched. [How](docs/UPDATING.md).
+- **Rename in one command:** `scripts/rename.mjs` sets name, data folder, app identifier and Android package.
 - **Claude usage badges:** tokens, cost and an energy estimate from your own Claude Code logs, refreshed on every commit by a hook.
 
 A new install shows sample data. It is marked `sample` and never written to the repo.
 
 ## Start a new app
 
-1. *Use this template* on GitHub (or copy the folder). Rename it.
-2. Edit `src/brand.ts`, `package.json` (`name`), and `src-tauri/tauri.conf.json` (`productName`, `identifier`).
-3. `npm install && npm run dev`.
-4. Replace the example views and data kinds (below).
-5. When it is ready: `scripts/setup-release.sh` once (signing key, secrets, Pages), then push to `main`.
-6. Copy [docs/README.template.md](docs/README.template.md) over this file and fill it in.
+1. *Use this template* on GitHub (or copy the folder), clone it, `npm install`.
+2. `node scripts/rename.mjs --name "My App" --id com.example.myapp --repo you/my-app --tagline "One line"`
+3. `npm run dev`. Replace the example views and data kinds (below). Replace the icon in `public/`.
+4. When it is ready: `scripts/setup-release.sh` once (signing key, secrets, Pages), then push to `main`. Bump `version` to release the apps.
+5. Copy [docs/README.template.md](docs/README.template.md) over this file and fill it in.
 
-Full steps: [docs/SETUP.md](docs/SETUP.md). Notes for AI agents are in [AGENTS.md](AGENTS.md).
+Step by step, with the rules and the traps: [docs/BUILDING.md](docs/BUILDING.md). How it all works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Notes for AI agents: [AGENTS.md](AGENTS.md).
 
 ## Make it yours
 
@@ -72,11 +73,12 @@ npm run screenshots  # refresh docs/img for the README
 | `src/model.ts`, `src/syncCore.ts` | Data model and three-way merge. No React or browser APIs, so `npm test` runs them in Node |
 | `src/sync.ts`, `src/store.tsx`, `src/auth.ts` | Connecting a repo, app state, sign-in (browser or system browser) |
 | `src/theme.ts`, `src/about.ts`, `src/signedIn.ts` | Appearance, version display, the page shown after browser sign-in |
-| `src/AppShell.tsx`, `src/views/` | Layout, example views, Settings and the sync steps |
+| `src/AppShell.tsx`, `src/shell.css`, `src/views/` | Layout, shared styles, example views, Settings and the sync steps |
 | `src-tauri/` | Android and macOS shell (Tauri 2) |
-| `.github/workflows/` | `deploy.yml` (Pages), `release.yml` (APK and DMG) |
+| `.github/workflows/` | `deploy.yml` (Pages), `release.yml` (APK and DMG), `check.yml` (tests on pull requests), `sync-starter.yml` (weekly update from the starter) |
 | `scripts/` | Tests, `setup-release.sh`, screenshots |
-| `docs/` | [Setup](docs/SETUP.md), [development notes](docs/DEVELOPMENT.md), [README template](docs/README.template.md) |
+| `starter.json`, `scripts/sync-starter.mjs` | Which files apps take over from the starter, and the tool that does it |
+| `docs/` | [Building an app](docs/BUILDING.md), [how it works](docs/ARCHITECTURE.md), [updating apps](docs/UPDATING.md), [setup](docs/SETUP.md), [development notes](docs/DEVELOPMENT.md), [README template](docs/README.template.md) |
 
 Limits: data is a few JSON files, not for uploads or heavy writes. Files in the repo are not encrypted, so use a private repo. mtrl is pre-1.0 and pinned in `package.json`.
 
