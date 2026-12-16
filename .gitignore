@@ -7,3 +7,4 @@ test-results/
 playwright-report/
 .usage-badge/.DS_Store
 dist-local/
+.claude/
