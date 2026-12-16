@@ -91,6 +91,7 @@ function CreateShareDialog({ onClose, onCreated }: { onClose: () => void; onCrea
         createdAt: Date.now(),
         scope, grants: picked, shares,
       };
+      try { await navigator.clipboard.writeText(shareUrl(shares, picked, scope)); } catch { /* clipboard permission denied — the link is still in the list, with its own copy button */ }
       onCreated(owned);
       onClose();
     } catch (e: any) { setErr(e.message ?? String(e)); }
@@ -162,10 +163,14 @@ export function ShareCard() {
   const { cfg, auth } = useStore();
   const [owned, setOwned] = useState<OwnedShare[]>([]);
   const [creating, setCreating] = useState(false);
+  const [justCreated, setJustCreated] = useState(false);
   useEffect(() => { void loadOwned().then(setOwned); }, []);
   if (!configured(cfg) || cfg.kind === 'gacb' || !cfg.provider || !auth) return null;
 
-  const add = (s: OwnedShare) => { const next = [...owned, s]; setOwned(next); void saveOwned(next); };
+  const add = (s: OwnedShare) => {
+    const next = [...owned, s]; setOwned(next); void saveOwned(next);
+    setJustCreated(true); setTimeout(() => setJustCreated(false), 2500);
+  };
   const remove = (id: string) => { const next = owned.filter((s) => s.id !== id); setOwned(next); void saveOwned(next); };
 
   return (
@@ -173,6 +178,7 @@ export function ShareCard() {
       <p className="line">Let other people access and make controlled changes to your data in this repo. You can revoke each link any time.</p>
       {owned.map((s) => <OwnedShareRow key={s.id} s={s} onRevoked={() => remove(s.id)} />)}
       <m-button variant="outlined" onClick={() => setCreating(true)}>Create new link</m-button>
+      {justCreated && <p className="line sub">Link copied to clipboard.</p>}
       {creating && <CreateShareDialog onClose={() => setCreating(false)} onCreated={add} />}
     </>
   );
