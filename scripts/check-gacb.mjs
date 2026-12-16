@@ -136,6 +136,37 @@ test('Mode 2 demo, anyone-with-the-link scope: joins with a self-chosen name, no
   }
 });
 
+test('Mode 2 demo: share is folder-scoped, matching where this app keeps its real data (BRAND.folder)', async () => {
+  const kv = fakeKV();
+  const server = fakes.gitlab();
+  // The real app's own direct sync writes under BRAND.folder (src/sync.ts), not the repo root — a share
+  // that forgets to pass `folder` through would read/write the wrong, nonexistent file and fail.
+  server.seed({ 'md3-starter/tasks.json': JSON.stringify({ milk: { id: 'milk', updatedAt: 1, text: 'Buy milk', done: false } }) });
+  const hostFetch = withUser(server, { 'owner-token': { id: 1, username: 'owner' }, 'friend-token': { id: 2, username: 'friend' } });
+  const unstub = stubFetch(kv, hostFetch);
+  try {
+    const createRes = await fetch(`${ENDPOINT}/shares`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repoUrl: `${server.origin}/${server.repo}.git`, folder: 'md3-starter', hostToken: 'owner-token', ownerId: 'owner', mode: 'peer', permission: tickOnlyPermission('verified') }),
+    });
+    const { shareId, secret } = await createRes.json();
+    assert.ok(shareId && secret);
+
+    const store = gacbStore(shareId, secret, { token: () => 'friend-token' }, ENDPOINT);
+    const only = ['tasks.json'];
+    const out1 = await syncState(store, emptyState(), null, only);
+    assert.equal(out1.state.tasks.milk.done, false, 'reads the real, folder-scoped file');
+
+    const local2 = { ...out1.state, tasks: { ...out1.state.tasks, milk: { ...out1.state.tasks.milk, done: true, updatedAt: Date.now() } } };
+    await syncState(store, local2, out1.base, only);
+
+    const final = JSON.parse(server.files()['md3-starter/tasks.json']);
+    assert.equal(final.milk.done, true, 'write lands in the folder-scoped file, not the repo root');
+  } finally {
+    unstub();
+  }
+});
+
 for (const { name, fn } of tests) {
   try { await fn(); console.log(`ok   ${name}`); } catch (e) { console.log(`FAIL ${name}`); console.error(e); failed++; }
 }

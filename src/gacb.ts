@@ -2,6 +2,7 @@
 // list hand an invitee a tick-only share, without ever giving the invitee the owner's real git token.
 // See appdev/projects/gacb-design.md for the design.
 import { Conflict, type Store } from 'git-as-backend/store';
+import { BRAND } from './brand.ts';
 
 export const GACB_ENDPOINT = (import.meta.env?.VITE_GACB_ENDPOINT as string | undefined) || 'https://git-as-backend-central.barton-fna.workers.dev';
 
@@ -41,7 +42,7 @@ async function call<T>(endpoint: string, path: string, body: unknown): Promise<T
 // own fresh access token for the repo's host — gacb holds it from here on; the owner's own device keeps
 // syncing by proxying through gacb too (same store as the invitee, see gacbStore below), not direct.
 export async function createTickOnlyShare(repoUrl: string, hostToken: string, ownerId: string, scope: ShareScope): Promise<ShareInfo> {
-  return call<ShareInfo>(GACB_ENDPOINT, '/shares', { repoUrl, hostToken, ownerId, mode: 'peer', permission: tickOnlyPermission(scope) });
+  return call<ShareInfo>(GACB_ENDPOINT, '/shares', { repoUrl, folder: BRAND.folder, hostToken, ownerId, mode: 'peer', permission: tickOnlyPermission(scope) });
 }
 
 export interface GacbJoinIdentity { token?: string | (() => string | Promise<string>); callerId?: string }

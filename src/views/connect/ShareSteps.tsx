@@ -53,6 +53,10 @@ export function ShareCard() {
     setBusy(false);
   };
   const copy = async () => { await navigator.clipboard.writeText(link); setCopied(true); };
+  const share = async () => {
+    try { await navigator.share({ url: link, title: 'Shared list' }); }
+    catch { /* user cancelled the share sheet, or it's unavailable — copy button still works */ }
+  };
   return (
     <>
       <p className="line">Let one other person tick off tasks in this list, without giving them your repo access. You can revoke the link any time.</p>
@@ -67,8 +71,10 @@ export function ShareCard() {
       )}
       {link && (
         <div className="share-link">
-          <code className="share-link-text">{link}</code>
           <m-icon-button aria-label="Copy link" icon={copied ? 'check' : 'content_copy'} onClick={() => void copy()} />
+          {typeof navigator.share === 'function' && (
+            <m-icon-button aria-label="Share link" icon="share" onClick={() => void share()} />
+          )}
         </div>
       )}
       {err && <p className="line err">{err}</p>}
@@ -101,7 +107,9 @@ export function JoinShareDialog({ shareId, secret, scope, onClose }: { shareId: 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
-  const signInFirst = () => { savePending({ shareId, secret, scope }); location.hash = '#/settings'; onClose(); };
+  // Not onClose(): that also clears the pending join and resets the hash to #/tasks (its normal
+  // cancel/done behavior), which would erase the very thing we're about to save and fight the redirect below.
+  const signInFirst = () => { savePending({ shareId, secret, scope }); location.hash = '#/settings'; };
 
   const joinVerified = async () => {
     if (!auth) return;
