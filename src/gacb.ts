@@ -7,14 +7,21 @@ export const GACB_ENDPOINT = (import.meta.env?.VITE_GACB_ENDPOINT as string | un
 
 export interface ShareInfo { shareId: string; secret: string }
 
-// The permission this demo hands to an invitee: tick (and untick) existing tasks in tasks.json, nothing else.
-// Matches md3-git-app-starter's Task shape (src/model.ts): { id, updatedAt, deleted?, sample?, text, done }.
-export const TICK_ONLY_PERMISSION = {
-  path: { kind: 'file', name: 'tasks.json' },
-  itemsKey: null,
-  identity: 'verified',
-  ops: [{ kind: 'setField', field: 'done', valueType: 'boolean', scope: 'any' }],
-} as const;
+export type ShareScope = 'verified' | 'anyone';
+
+// The permission this demo hands to an invitee: tick (and untick) existing tasks in tasks.json, nothing
+// else. Matches md3-git-app-starter's Task shape (src/model.ts): { id, updatedAt, deleted?, sample?, text,
+// done }. 'verified': gacb checks the invitee's identity against GitHub itself before they can join.
+// 'anyone': whoever has the link can join as a self-chosen name, no sign-in check — convenient for a small
+// trusted group, but not a real security boundary (anyone with the link can claim any name).
+export function tickOnlyPermission(scope: ShareScope) {
+  return {
+    path: { kind: 'file', name: 'tasks.json' },
+    itemsKey: null,
+    identity: scope === 'verified' ? 'verified' : 'self-asserted',
+    ops: [{ kind: 'setField', field: 'done', valueType: 'boolean', scope: 'any' }],
+  } as const;
+}
 
 async function call<T>(endpoint: string, path: string, body: unknown): Promise<T> {
   const res = await fetch(`${endpoint}${path}`, {
@@ -33,23 +40,23 @@ async function call<T>(endpoint: string, path: string, body: unknown): Promise<T
 // Owner side: share a repo's tasks.json, tick-only, with whoever has the link. `hostToken` is the owner's
 // own fresh access token for the repo's host — gacb holds it from here on; the owner's own device keeps
 // syncing by proxying through gacb too (same store as the invitee, see gacbStore below), not direct.
-export async function createTickOnlyShare(repoUrl: string, hostToken: string, ownerId: string): Promise<ShareInfo> {
-  return call<ShareInfo>(GACB_ENDPOINT, '/shares', { repoUrl, hostToken, ownerId, mode: 'peer', permission: TICK_ONLY_PERMISSION });
+export async function createTickOnlyShare(repoUrl: string, hostToken: string, ownerId: string, scope: ShareScope): Promise<ShareInfo> {
+  return call<ShareInfo>(GACB_ENDPOINT, '/shares', { repoUrl, hostToken, ownerId, mode: 'peer', permission: tickOnlyPermission(scope) });
 }
 
-export interface GacbTokenSource { (): string | Promise<string> }
+export interface GacbJoinIdentity { token?: string | (() => string | Promise<string>); callerId?: string }
 
 // A Store backed by a gacb share: fetch/read/commit all proxy through gacb instead of talking to the git
-// host directly. `getHostToken` supplies the caller's own fresh access token for /join (never cached
-// beyond one join call) — gacb itself verifies it against the host's /user API, so it must be the real,
-// current token for whoever is joining, not a client-asserted identity.
-export function gacbStore(shareId: string, secret: string, getHostToken: GacbTokenSource, endpoint = GACB_ENDPOINT): Store {
+// host directly. `identity` supplies either a fresh host token (verified shares — never cached beyond one
+// join call, gacb itself checks it against the host's /user API) or a self-chosen callerId (anyone-with-
+// the-link shares — trusted at face value, pinned for the session at join time).
+export function gacbStore(shareId: string, secret: string, identity: GacbJoinIdentity, endpoint = GACB_ENDPOINT): Store {
   let sessionToken: Promise<string> | undefined;
   let pathById = new Map<string, string>();
 
   async function join(): Promise<string> {
-    const token = await getHostToken();
-    const { sessionToken: t } = await call<{ sessionToken: string }>(endpoint, `/shares/${shareId}/join`, { secret, token });
+    const token = typeof identity.token === 'function' ? await identity.token() : identity.token;
+    const { sessionToken: t } = await call<{ sessionToken: string }>(endpoint, `/shares/${shareId}/join`, { secret, token, callerId: identity.callerId });
     return t;
   }
 

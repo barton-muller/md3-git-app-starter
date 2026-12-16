@@ -13,12 +13,13 @@ const local = (url: string) => (LOCAL && /^http:/.test(url) ? { allowInsecureLoc
 // provider is set when connected by sign-in; token is set for a pasted access token; server is the host's origin, unset for GitHub.
 export interface DirectConfig { kind?: undefined; repo: string; branch: string; token?: string; provider?: ProviderId; server?: string }
 // A share received from someone else via git-as-backend-central (gacb): no repo/token of our own, just the
-// share's id and secret. `provider` is this device's own sign-in, used to prove our identity to gacb on join.
-export interface GacbConfig { kind: 'gacb'; shareId: string; secret: string; provider: ProviderId }
+// share's id and secret. `provider` (verified shares) is this device's own sign-in, used to prove our
+// identity to gacb on join; `callerId` (anyone-with-the-link shares) is the self-chosen name used instead.
+export interface GacbConfig { kind: 'gacb'; shareId: string; secret: string; provider?: ProviderId; callerId?: string }
 export type SyncConfig = DirectConfig | GacbConfig;
 
 export const configured = (c: SyncConfig | null): c is SyncConfig =>
-  !!c && (c.kind === 'gacb' ? !!c.shareId && !!c.secret && !!c.provider : (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
+  !!c && (c.kind === 'gacb' ? !!c.shareId && !!c.secret && !!(c.provider || c.callerId) : (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
 
 // Checks the repo and the token and returns the connection to save. The errors say what is wrong.
 export async function connectWithToken(url: string, token: string, branch: string): Promise<SyncConfig> {
@@ -46,7 +47,8 @@ function storeFor(c: SyncConfig): Promise<Store> {
     const key = `gacb\n${c.shareId}\n${c.secret}`;
     let s = stores.get(key);
     if (!s) {
-      s = Promise.resolve(gacbStore(c.shareId, c.secret, freshToken(c.provider)));
+      const identity = c.provider ? { token: freshToken(c.provider) } : { callerId: c.callerId };
+      s = Promise.resolve(gacbStore(c.shareId, c.secret, identity));
       stores.set(key, s);
     }
     return s;

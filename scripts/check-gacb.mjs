@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { fakes } from 'git-as-backend/testing';
 import worker from 'git-as-backend-central';
 import { fakeKV } from 'git-as-backend-central/test/fake-kv.mjs';
-import { gacbStore, TICK_ONLY_PERMISSION } from '../src/gacb.ts';
+import { gacbStore, tickOnlyPermission } from '../src/gacb.ts';
 import { syncState } from '../src/syncCore.ts';
 import { emptyState } from '../src/model.ts';
 
@@ -58,12 +58,12 @@ test('Mode 2 demo: invitee can tick a task through gacbStore, but cannot add, re
   try {
     const createRes = await fetch(`${ENDPOINT}/shares`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ repoUrl: `${server.origin}/${server.repo}.git`, hostToken: 'owner-token', ownerId: 'owner', mode: 'peer', permission: TICK_ONLY_PERMISSION }),
+      body: JSON.stringify({ repoUrl: `${server.origin}/${server.repo}.git`, hostToken: 'owner-token', ownerId: 'owner', mode: 'peer', permission: tickOnlyPermission('verified') }),
     });
     const { shareId, secret } = await createRes.json();
     assert.ok(shareId && secret);
 
-    const store = gacbStore(shareId, secret, () => 'friend-token', ENDPOINT);
+    const store = gacbStore(shareId, secret, { token: () => 'friend-token' }, ENDPOINT);
     const only = ['tasks.json'];
     const out1 = await syncState(store, emptyState(), null, only);
     assert.equal(out1.state.tasks.milk.done, false, 'starts untouched');
@@ -104,11 +104,33 @@ test('Mode 2 demo: an unverified token (host rejects it) cannot join the share a
   try {
     const createRes = await fetch(`${ENDPOINT}/shares`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ repoUrl: `${server.origin}/${server.repo}.git`, hostToken: 'owner-token', ownerId: 'owner', mode: 'peer', permission: TICK_ONLY_PERMISSION }),
+      body: JSON.stringify({ repoUrl: `${server.origin}/${server.repo}.git`, hostToken: 'owner-token', ownerId: 'owner', mode: 'peer', permission: tickOnlyPermission('verified') }),
     });
     const { shareId, secret } = await createRes.json();
-    const store = gacbStore(shareId, secret, () => 'not-a-real-token', ENDPOINT);
+    const store = gacbStore(shareId, secret, { token: () => 'not-a-real-token' }, ENDPOINT);
     await assert.rejects(() => syncState(store, emptyState(), null, ['tasks.json']));
+  } finally {
+    unstub();
+  }
+});
+
+test('Mode 2 demo, anyone-with-the-link scope: joins with a self-chosen name, no sign-in needed', async () => {
+  const kv = fakeKV();
+  const server = fakes.gitlab();
+  server.seed({ 'tasks.json': JSON.stringify({ milk: { id: 'milk', updatedAt: 1, text: 'Buy milk', done: false } }) });
+  const unstub = stubFetch(kv, server.fetch);
+  try {
+    const createRes = await fetch(`${ENDPOINT}/shares`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repoUrl: `${server.origin}/${server.repo}.git`, hostToken: 'owner-token', ownerId: 'owner', mode: 'peer', permission: tickOnlyPermission('anyone') }),
+    });
+    const { shareId, secret } = await createRes.json();
+    const store = gacbStore(shareId, secret, { callerId: 'flatmate' }, ENDPOINT);
+    const only = ['tasks.json'];
+    const out1 = await syncState(store, emptyState(), null, only);
+    const local2 = { ...out1.state, tasks: { ...out1.state.tasks, milk: { ...out1.state.tasks.milk, done: true, updatedAt: Date.now() } } };
+    const out2 = await syncState(store, local2, out1.base, only);
+    assert.equal(out2.state.tasks.milk.done, true);
   } finally {
     unstub();
   }

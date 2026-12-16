@@ -10,24 +10,26 @@ import { Inbox } from './views/Inbox';
 import { Items } from './views/Items';
 import { Settings } from './views/Settings';
 import { Tasks } from './views/Tasks';
-import { JoinShareDialog } from './views/connect/ShareSteps';
+import { JoinShareDialog, loadPending, clearPending, type PendingJoin } from './views/connect/ShareSteps';
+import type { ShareScope } from './gacb';
 
 const IDS = ['tasks', 'items', 'inbox', 'settings'] as const;
 type View = (typeof IDS)[number];
 const TITLES: Record<View, string> = { tasks: 'Tasks', items: 'Items', inbox: 'Inbox', settings: 'Settings' };
 const read = (): View => { const h = location.hash.replace(/^#\/?/, '').split('?')[0] as View; return IDS.includes(h) ? h : 'tasks'; };
-// #/join?share=<id>&secret=<secret>: a link someone shared a list with, opened on a fresh device.
-const readJoin = (): { shareId: string; secret: string } | null => {
+// #/join?share=<id>&secret=<secret>&scope=<verified|anyone>: a link someone shared a list with, opened on a fresh device.
+const readJoin = (): PendingJoin | null => {
   if (!location.hash.startsWith('#/join?')) return null;
   const q = new URLSearchParams(location.hash.slice('#/join?'.length));
   const shareId = q.get('share'), secret = q.get('secret');
-  return shareId && secret ? { shareId, secret } : null;
+  const scope = (q.get('scope') === 'anyone' ? 'anyone' : 'verified') as ShareScope;
+  return shareId && secret ? { shareId, secret, scope } : null;
 };
 
 export function App() {
   const [view, setView] = useState<View>(read);
   const [join, setJoin] = useState(readJoin);
-  const { state, ready, status, undo, redo, canUndo, canRedo, sync, cfg } = useStore();
+  const { state, ready, status, undo, redo, canUndo, canRedo, sync, cfg, auth } = useStore();
   useEffect(() => {
     const on = () => { setView(read()); setJoin(readJoin()); };
     window.addEventListener('hashchange', on);
@@ -35,9 +37,16 @@ export function App() {
   }, []);
   // A sign-in that returns to this page rewrites the address without a hashchange: read it again once the start is done.
   useEffect(() => { if (ready) setView(read()); }, [ready]);
+  // A join link opened signed-out sends the person to sign in (ShareSteps.tsx's signInFirst), which rewrites
+  // the address to #/settings and would otherwise lose it. Resume it once they're back and signed in.
+  useEffect(() => {
+    if (!ready || !auth) return;
+    const pending = loadPending();
+    if (pending) setJoin(pending);
+  }, [ready, auth]);
   useEffect(() => { document.title = `${TITLES[view]} - ${BRAND.name}`; }, [view]);
   if (!ready) return null;
-  const closeJoin = () => { setJoin(null); location.hash = '#/tasks'; };
+  const closeJoin = () => { setJoin(null); clearPending(); location.hash = '#/tasks'; };
 
   const unread = live(state.inbox).filter((m) => !m.read).length;
   const views: ShellView[] = [
@@ -64,7 +73,7 @@ export function App() {
       {view === 'items' && <Items />}
       {view === 'inbox' && <Inbox />}
       {view === 'settings' && <Settings />}
-      {join && <JoinShareDialog shareId={join.shareId} secret={join.secret} onClose={closeJoin} />}
+      {join && <JoinShareDialog shareId={join.shareId} secret={join.secret} scope={join.scope} onClose={closeJoin} />}
     </AppShell>
   );
 }
