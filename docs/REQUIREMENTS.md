@@ -18,6 +18,11 @@ This is the specification. An app that meets it gets the shared look, sync, sign
 - MUST release only by bumping that version on `main`. No manual tags, no other release workflow. The tag is `v<version>`.
 - MUST set the Tauri `identifier` once and never change it (reverse-domain, lower case). It is the app's identity on Android and macOS.
 
+## 2b. Icon
+- MUST have its own app icon, not the starter's. One artwork, used everywhere: `public/icon.svg`, `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png` (the PWA and browser), and, with a Tauri shell, the generated `src-tauri/icons/` and the Android launcher icons (`npx tauri icon public/icon-512.png`).
+- MUST keep the artwork inside the middle two thirds of the 512 px square (Android crops the edges), and set the Android adaptive-icon background colour to match (`src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml`).
+- MUST check the icon on a real home screen or the emulator before the first release. `npm run check:starter` fails while any icon is still the starter's.
+
 ## 3. Files the app owns and files the starter owns
 - MUST NOT edit managed files in the app (`starter.json`, `managed`). Change the starter and release it, or list the file in `.starter-ignore` with a reason in a comment. `npm run check:starter` fails when a managed file differs from the synced version.
 - MUST keep what managed code imports from app files: `model.ts` exports `State`, `DATA_README`, `toFiles`, `fromFiles`, `isDataPath`, `mergeFile`, `mergeState`, `emptyState`; `store.tsx` exports `useStore()`; `brand.ts` exports `BRAND`; `icons.ts` exports `icon()`; `gacbKinds.ts` exports `GACB_KINDS`, the label, tick field and record fields of every kind in `model.ts` (used by the share dialog).
@@ -71,7 +76,7 @@ This is the specification. An app that meets it gets the shared look, sync, sign
 
 ## Checklist for a new app
 1. Copy, `npm install`, `node scripts/rename.mjs ...`
-2. Icon, theme, data model, views, tests.
+2. Icon (`npx tauri icon`), theme, data model, views, tests.
 3. `node scripts/sync-starter.mjs` (records the starter version), commit `.starter.json`.
 4. `scripts/setup-release.sh`.
 5. README from the template, screenshots, badges.

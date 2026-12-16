@@ -20,7 +20,7 @@ Then `npm run dev` and open http://localhost:5173.
 
 ## 2. Pick the look
 - **Theme:** `theme` in `src/brand.ts`, and the same name in the `mtrl/themes/<name>` import in `src/main.tsx`. Users can still change it in Settings, Appearance. The list is in `src/theme.ts`.
-- **Icon:** replace `public/icon.svg` and `public/icon-512.png` (also `icon-192.png`, `apple-touch-icon.png`). Then make the Tauri icons: `npx tauri icon public/icon-512.png`. For a good Android icon keep the artwork inside the middle two thirds: Android crops the edges. The adaptive icon's background colour is `src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml`.
+- **Icon (required, see [REQUIREMENTS.md](REQUIREMENTS.md)):** replace `public/icon.svg` and `public/icon-512.png` (also `icon-192.png`, `apple-touch-icon.png`). Then make the Tauri icons: `npx tauri icon public/icon-512.png`. For a good Android icon keep the artwork inside the middle two thirds: Android crops the edges. The adaptive icon's background colour is `src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml`.
 - **Colours in the page head:** `theme-color` in `index.html` and `theme_color` in `vite.config.ts`.
 
 ## 3. Define your data
