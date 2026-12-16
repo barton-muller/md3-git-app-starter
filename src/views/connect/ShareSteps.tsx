@@ -114,9 +114,11 @@ function CreateShareDialog({ onClose, onCreated }: { onClose: () => void; onCrea
       {KINDS.map((k) => (
         <div className="grant-kind" key={k}>
           <p className="line grant-kind-label">{KIND_LABEL[k]}</p>
-          {TICKABLE[k] && <m-checkbox checked={grants[k].tick} onChange={() => toggle(k, 'tick')}>Tick off</m-checkbox>}
-          <m-checkbox checked={grants[k].create} onChange={() => toggle(k, 'create')}>Add new</m-checkbox>
-          <m-checkbox checked={grants[k].delete} onChange={() => toggle(k, 'delete')}>Delete</m-checkbox>
+          <div className="grant-kind-boxes">
+            {TICKABLE[k] && <m-checkbox checked={grants[k].tick} onChange={() => toggle(k, 'tick')}>Tick off</m-checkbox>}
+            <m-checkbox checked={grants[k].create} onChange={() => toggle(k, 'create')}>Add new</m-checkbox>
+            <m-checkbox checked={grants[k].delete} onChange={() => toggle(k, 'delete')}>Delete</m-checkbox>
+          </div>
         </div>
       ))}
       {err && <p className="line err">{err}</p>}
