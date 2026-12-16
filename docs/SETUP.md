@@ -22,7 +22,7 @@ scripts/setup-release.sh
 ```
 It makes an Android signing key (kept in `~/.config/appdev/android-keys/`, one per repo), stores it as the GitHub secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_PASSWORD` and `ANDROID_KEY_ALIAS`, enables Pages and lets Actions open pull requests (for the starter sync). Back up that folder: with a lost key, installed copies can never be updated.
 
-Then a release is a version bump: change `version` in `package.json`, push to `main`. `.github/workflows/release.yml` builds the APK and DMG and attaches them to a GitHub Release `v<version>`. To try it without releasing: `gh workflow run Release` (artifacts only).
+Then a release is a version bump: change `version` in `package.json`, push to `main`. `.github/workflows/release.yml` builds the APK and DMG and attaches them to a GitHub Release `v<version>`. Both files are built by default. An app that ships only one sets the repository variable `RELEASE_PLATFORMS` to `android` or `macos` (`gh variable set RELEASE_PLATFORMS --body android`); the workflow file stays the same in every app. To try it without releasing: `gh workflow run Release` (artifacts only).
 
 Install:
 - **Android:** download the APK, or follow the repo in [Obtainium](https://obtainium.imranr.dev).

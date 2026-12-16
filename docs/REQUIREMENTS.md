@@ -55,6 +55,7 @@ This is the specification. An app that meets it gets the shared look, sync, sign
 ## 8. Releases and signing
 - MUST run `scripts/setup-release.sh` once: it creates a signing key for this app, stores it as the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`, enables Pages and lets Actions open pull requests.
 - MUST use one key per app and keep it for the life of the app. Back up `~/.config/appdev/android-keys/`.
+- MUST NOT fork `release.yml`. To ship one platform only, set the repository variable `RELEASE_PLATFORMS` (`android` or `macos`).
 - MUST have the release produce `<repo>-<version>-android.apk` and `<repo>-<version>-macos-arm64.dmg` on a GitHub Release. The DMG is ad-hoc signed; the README tells users to run `xattr -dr com.apple.quarantine`.
 - MUST deploy the web app from `main` by `deploy.yml` (Pages, source GitHub Actions).
 
