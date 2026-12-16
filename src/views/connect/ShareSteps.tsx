@@ -11,6 +11,7 @@
 import { useState } from 'react';
 import { Dialog } from '../../Dialog';
 import { freshAccess } from '../../auth';
+import { icon } from '../../icons';
 import { createTickOnlyShare, GACB_ENDPOINT, type ShareScope } from '../../gacb';
 import { configured, type GacbConfig } from '../../sync';
 import { useStore } from '../../store';
@@ -71,9 +72,9 @@ export function ShareCard() {
       )}
       {link && (
         <div className="share-link">
-          <m-icon-button aria-label="Copy link" icon={copied ? 'check' : 'content_copy'} onClick={() => void copy()} />
+          <m-icon-button aria-label="Copy link" icon={icon(copied ? 'check' : 'content_copy')} onClick={() => void copy()} />
           {typeof navigator.share === 'function' && (
-            <m-icon-button aria-label="Share link" icon="share" onClick={() => void share()} />
+            <m-icon-button aria-label="Share link" icon={icon('share')} onClick={() => void share()} />
           )}
         </div>
       )}
