@@ -17,6 +17,7 @@ import 'mtrl/elements/css/split-button';
 import 'mtrl/elements/css/text-field';
 import 'mtrl/elements/css/toolbar';
 import 'mtrl/elements/css/top-app-bar';
+import './shell.css';
 import './styles.css';
 import { App } from './App';
 import { StoreProvider } from './store';

@@ -34,7 +34,8 @@ base64 < "$JKS" | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64 -R "$REPO"
 printf '%s' "$ANDROID_KEY_PASSWORD" | gh secret set ANDROID_KEY_PASSWORD -R "$REPO"
 printf '%s' "$ANDROID_KEY_ALIAS" | gh secret set ANDROID_KEY_ALIAS -R "$REPO"
 
-# GitHub Pages from Actions (ignore "already enabled")
+# Let Actions open pull requests (the weekly starter sync) and enable GitHub Pages from Actions (ignore "already enabled")
+gh api -X PUT "repos/$REPO/actions/permissions/workflow" -f default_workflow_permissions=write -F can_approve_pull_request_reviews=true >/dev/null 2>&1 || echo "Could not set the Actions pull request permission; turn it on in Settings, Actions, General."
 gh api -X POST "repos/$REPO/pages" -f build_type=workflow >/dev/null 2>&1 || true
 
 echo

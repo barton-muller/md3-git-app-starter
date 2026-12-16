@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { BRAND } from '../src/brand';
 
 const API = 'http://localhost:3000/api/v1';
 const token = (() => { try { return readFileSync(`${process.env.HOME}/dev/appdev/env/.state/gitea/token`, 'utf8').trim(); } catch { return ''; } })();
@@ -27,7 +28,7 @@ test('connect with an access token, add a task, it lands in the repo', async ({ 
   await page.getByRole('button', { name: /Sync now/ }).first().click();
   await expect(page.getByRole('button', { name: /^Synced/ }).first()).toBeVisible({ timeout: 15_000 });
 
-  const f = await request.get(`${API}/repos/tester/app-data/contents/md3-starter/tasks.json?ref=${branch}`, { headers: auth });
+  const f = await request.get(`${API}/repos/tester/app-data/contents/${BRAND.folder}/tasks.json?ref=${branch}`, { headers: auth });
   expect(f.ok()).toBeTruthy();
   const body = Buffer.from((await f.json()).content, 'base64').toString();
   expect(body).toContain('From the UI test');

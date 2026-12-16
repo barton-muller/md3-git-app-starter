@@ -3,6 +3,7 @@
 //   HOST_URL=https://gitlab.com/me/data.git HOST_TOKEN=... npm run test:host      any host; uses a throwaway branch
 import { createStore, storeFromUrl } from 'git-as-backend/store';
 import { readFileSync } from 'node:fs';
+import { BRAND } from '../src/brand.ts';
 import { emptyState } from '../src/model.ts';
 import { syncState } from '../src/syncCore.ts';
 
@@ -13,8 +14,8 @@ const branch = `starter-test-${Date.now()}`;
 const u = new URL(url);
 const open = async () => {
   const s = local
-    ? createStore('forgejo', { repo: u.pathname.replace(/^\/|\.git$/g, ''), origin: u.origin, token, branch, folder: 'md3-starter' })
-    : await storeFromUrl(url, { token, branch, folder: 'md3-starter' });
+    ? createStore('forgejo', { repo: u.pathname.replace(/^\/|\.git$/g, ''), origin: u.origin, token, branch, folder: BRAND.folder })
+    : await storeFromUrl(url, { token, branch, folder: BRAND.folder });
   await s.ensureBranch();
   return s;
 };

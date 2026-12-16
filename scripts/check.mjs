@@ -1,6 +1,7 @@
 // Model and sync checks against an in-memory git host. No browser, no network.
 import { memoryStore, storeFromUrl } from 'git-as-backend/store';
 import { fakes } from 'git-as-backend/testing';
+import { BRAND } from '../src/brand.ts';
 import { FILE, emptyState, fromFiles, mergeFile, mergeState, toFiles } from '../src/model.ts';
 import { sampleState } from '../src/sample.ts';
 import { syncState } from '../src/syncCore.ts';
@@ -66,14 +67,14 @@ for (const [host, make, url] of [['github', () => fakes.github(), 'https://githu
   try {
     const server = make();
     server.seed({ 'README.md': 'main' });
-    const open = () => storeFromUrl(url, { token: 'tok', branch: 'main', folder: 'md3-starter', fetch: server.fetch });
+    const open = () => storeFromUrl(url, { token: 'tok', branch: 'main', folder: BRAND.folder, fetch: server.fetch });
     const A = emptyState(); A.tasks.a = task('a', 'from A', 10);
     const ra = await syncState(await open(), A, null);
     const B = emptyState(); B.tasks.b = task('b', 'from B', 11);
     const rb = await syncState(await open(), B, null);
     const ra2 = await syncState(await open(), ra.state, ra.base);
-    const written = Object.keys(server.files('main')).filter((p) => p.startsWith('md3-starter/')).sort().join();
-    check(`${host}: two devices converge, files sit in the app folder`, rb.state.tasks.a && ra2.state.tasks.b && written === 'md3-starter/README.md,md3-starter/inbox.json,md3-starter/items.json,md3-starter/tasks.json');
+    const written = Object.keys(server.files('main')).filter((p) => p.startsWith(`${BRAND.folder}/`)).sort().join();
+    check(`${host}: two devices converge, files sit in the app folder`, rb.state.tasks.a && ra2.state.tasks.b && written === ['README.md', 'inbox.json', 'items.json', 'tasks.json'].map((f) => `${BRAND.folder}/${f}`).join());
   } catch (e) { check(`${host}: ${e.message}`, false); }
 }
 
