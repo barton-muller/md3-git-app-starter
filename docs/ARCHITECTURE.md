@@ -75,7 +75,7 @@ Inside the Tauri shell the window is not a page the host can redirect to. So the
 - **Layout** (`AppShell.tsx`): top bar with actions, a labelled bottom bar on phones, a navigation rail from 600 px, an optional floating pill (`?bar=pill`), and a floating action button.
 - **Icons:** inline SVG from Material Symbols through `src/icons.ts`; add a name to its glob to use another icon. No emoji, no icon fonts.
 - **Themes** (`src/theme.ts`): twelve mtrl themes, light, dark or system, three contrast levels, set on the root element as `data-theme`, `data-theme-mode`, `data-theme-contrast`. The default theme is bundled; the others load when chosen. The choice is saved on the device.
-- **Styles:** `shell.css` holds the shared shell (managed by the starter); `styles.css` holds the app's own.
+- **Styles:** two files, loaded in this order. `shell.css` is the shared shell (managed by the starter, wrapped in `@layer shell`). `styles.css` is the app's own, unlayered, so it always wins over the shell, whatever the selector's specificity. To change how a shared part looks, override it in `styles.css`; never edit `shell.css`. Add-on UI such as the gacb share dialog brings its own managed stylesheet (`views/gacb/gacb.css`, also in the `shell` layer).
 
 ## Web app (PWA)
 

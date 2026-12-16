@@ -10,6 +10,7 @@
 // the owner's own device could race to refresh the same token; with one owner device that race can't
 // happen yet, so this demo defers it rather than building the owner-side proxy session too.
 import { useEffect, useState } from 'react';
+import './gacb.css';
 import { Dialog } from '../../Dialog';
 import { freshAccess } from '../../auth';
 import { icon } from '../../icons';

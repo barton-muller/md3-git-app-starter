@@ -1,4 +1,6 @@
 /* Shared shell styles (layout, bars, cards, sync steps). Managed by the starter: do not edit in an app, put app styles in styles.css. */
+/* Everything below is in the `shell` layer, so any rule in styles.css (unlayered) overrides it whatever its specificity. */
+@layer shell {
 :root {
   --bar-h: 72px;
   --rail-w: 88px;
@@ -85,3 +87,4 @@ m-list { --mtrl-list-bg: transparent; background: transparent; }
 .actgrid > m-button { display: flex; width: 100%; }
 .actgrid > m-button::part(button) { width: 100%; justify-content: center; }
 .sub { margin-top: 16px; }
+}

@@ -42,7 +42,7 @@ Rules that keep sync correct:
 - Add it to `IDS` and `TITLES` and to the `views` list in `src/App.tsx` (id, label, icon, optional badge).
 - Use `Empty`, `Fab` and `Section` from `src/ui.tsx`, and `Dialog` for modals.
 - Components are mtrl web components (`<m-button>`, `<m-textfield>`, `<m-checkbox>`, `<m-list>` and so on). For each new one: add its `define*()` to the array in `src/main.tsx` and import its stylesheet (`mtrl/elements/css/<name>`). Catalogue and attributes: https://md3.io.
-- Style with `--mtrl-sys-*` tokens in `src/styles.css`. No hard-coded colours. Do not edit `src/shell.css`: it is shared with every app and updated from the starter.
+- Style with `--mtrl-sys-*` tokens in `src/styles.css`. No hard-coded colours. Do not edit `src/shell.css`: it is shared with every app and updated from the starter. It sits in a CSS layer (`@layer shell`), so anything you write in `styles.css` overrides it, with no `!important` and no extra specificity. Example: `.card { border-radius: 28px; }` in `styles.css` rounds every card in the app, and the next sync does not undo it.
 - Icons: add the Material Symbols name to the glob in `src/icons.ts` and use `icon('name')`.
 - Another language: `<Appearance labels={{ title: 'Uiterlijk', theme: 'Thema', mode: 'Licht of donker', contrast: 'Contrast', words: { light: 'Licht', dark: 'Donker', system: 'Systeem' } }} />` and `<About labels={{ title: 'Over', source: 'Broncode', web: 'Webinhoud', shell: 'App', browser: 'geen (in een browser)' }} />`. The sync steps in Settings (`views/connect/`) are English for now.
 - Render anything from the repo as React text. Never use `dangerouslySetInnerHTML` with repo data.
