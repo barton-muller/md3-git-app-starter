@@ -1,77 +1,89 @@
+<p align="center"><img src="docs/img/wide.png" alt="The starter: tasks, items and an inbox in a Material 3 Expressive layout" width="100%"></p>
+
 # md3-git-app-starter
 
-A starting point for small web apps that keep their data in the user's own git repo. It has a Material 3 Expressive layout, three example views (tasks, items with icons, an inbox) and real sync through [git-as-backend](https://github.com/barton-muller/git-as-backend). It works offline as an installable app.
+<p>
+<a href="https://github.com/barton-muller/md3-git-app-starter/actions/workflows/deploy.yml"><img alt="Deploy" src="https://github.com/barton-muller/md3-git-app-starter/actions/workflows/deploy.yml/badge.svg"></a>
+<a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+<img alt="Data in your git repo" src="https://img.shields.io/badge/data-your%20git%20repo-orange">
+<img alt="Built with Claude" src="https://img.shields.io/badge/built%20with-Claude-blueviolet">
+<a href="docs/DEVELOPMENT.md#usage-badge"><img alt="AI tokens used" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fmd3-git-app-starter%2Fmain%2F.usage-badge%2Ftokens.json"></a>
+<a href="docs/DEVELOPMENT.md#usage-badge"><img alt="Estimated energy" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fmd3-git-app-starter%2Fmain%2F.usage-badge%2Fenergy.json"></a>
+</p>
 
-- **UI:** React 19 and [mtrl](https://md3.io) (Material 3 Expressive web components, no dependencies of its own). The layout (`src/AppShell.tsx`) is a labelled bottom bar on phones, a navigation rail from 600 px, and an optional floating pill (`?bar=pill`).
-- **Data:** JSON records in the user's repo, one file per kind, merged per record with git-as-backend. Sign in with GitHub, GitLab or Codeberg, or paste an access token for any Forgejo, Gitea or GitLab server.
-- **Local first:** everything is stored on the device (IndexedDB) and works without a connection. Syncing is a background step.
-- **Deploy:** push to `main`, GitHub Actions builds and publishes to GitHub Pages.
+A repo that makes starting a small app easy and consistent. You get the app **and** everything around it: a Material 3 Expressive layout, sync into a git repo the user owns, themes, tests, a web deploy, and signed Android and Mac apps built by CI when you bump a version. No server, no account, nothing to host.
 
-A new install shows sample data. It is marked `sample` and never written to the repo. Clear it in Settings.
+**[Open the demo](https://barton-muller.github.io/md3-git-app-starter/)** &nbsp;·&nbsp; [What you get](#what-you-get) &nbsp;·&nbsp; [Start a new app](#start-a-new-app) &nbsp;·&nbsp; [Make it yours](#make-it-yours) &nbsp;·&nbsp; [For developers](#for-developers)
 
-## Run
+<p align="center">
+<img src="docs/img/panel-tasks.png" width="24%" alt="Tasks">
+<img src="docs/img/panel-items.png" width="24%" alt="Items with icons">
+<img src="docs/img/panel-inbox.png" width="24%" alt="Inbox">
+<img src="docs/img/panel-settings.png" width="24%" alt="Settings with the theme picker">
+</p>
 
-```
-npm install
-npm run dev        # http://localhost:5173
-npm test           # model and sync checks against an in-memory git host
-npm run build
-```
+## What you get
+
+- **UI:** React 19 and [mtrl](https://md3.io), Material 3 Expressive web components. A labelled bottom bar on phones and a navigation rail from 600 px. Three example views: tasks, items with icons, inbox.
+- **Themes:** twelve mtrl themes (forest by default), light, dark or system, three contrast levels. Picked in Settings, Appearance, loaded only when chosen.
+- **Your data in your git repo:** JSON records, merged per record by [git-as-backend](https://github.com/barton-muller/git-as-backend). GitHub, GitLab, Codeberg, or an access token for Forgejo, Gitea and GitLab servers. Everything also lives on the device, so it works offline.
+- **Installable:** a PWA, plus an optional [Tauri 2](https://tauri.app) shell for Android and macOS. In the shell, sign-in opens the system browser.
+- **Release automation:** bump `version` in `package.json` and push. CI builds a signed APK and a DMG and attaches them to a GitHub Release. Obtainium can follow it.
+- **Tests:** model and sync, phone and desktop UI (Playwright), two-device sync against a real git server, and launch tests for the desktop and Android shells.
+- **Versions in Settings:** the web content build and the installed app shell, so you can see when they drift apart.
+- **Claude usage badges:** tokens, cost and an energy estimate from your own Claude Code logs, refreshed on every commit by a hook.
+
+A new install shows sample data. It is marked `sample` and never written to the repo.
+
+## Start a new app
+
+1. *Use this template* on GitHub (or copy the folder). Rename it.
+2. Edit `src/brand.ts`, `package.json` (`name`), and `src-tauri/tauri.conf.json` (`productName`, `identifier`).
+3. `npm install && npm run dev`.
+4. Replace the example views and data kinds (below).
+5. When it is ready: `scripts/setup-release.sh` once (signing key, secrets, Pages), then push to `main`.
+6. Copy [docs/README.template.md](docs/README.template.md) over this file and fill it in.
+
+Full steps: [docs/SETUP.md](docs/SETUP.md). Notes for AI agents are in [AGENTS.md](AGENTS.md).
 
 ## Make it yours
 
-1. Edit `src/brand.ts`: name, `storage` (browser storage prefix), `folder` (folder in the data repo), `theme`.
-2. Replace the example views in `src/views/` and the data kinds in `src/model.ts`. Every record needs `id`, `updatedAt` and, once deleted, `deleted: true`. Change data only through `put` and `remove` from `useStore()`, which bump `updatedAt`, so sync and undo work.
+1. `src/brand.ts`: name, `storage` (browser storage prefix), `folder` (folder in the data repo), `theme`.
+2. Replace the example views in `src/views/` and the data kinds in `src/model.ts`. Every record needs `id`, `updatedAt` and, once deleted, `deleted: true`. Change data only through `put` and `remove` from `useStore()`, so sync and undo work.
 3. Add a view: create the component, add its id to `IDS` and `TITLES` and a tab to `views` in `src/App.tsx`.
-4. Add a theme: import `mtrl/themes/<name>` in `src/main.tsx` and set `theme` in `brand.ts`. Themes: baseline, ocean, desert, forest, sunset, spring, summer, autumn, brownbeige, sageivory, tealcaramel.
-5. Add a Material Symbols icon: add its name to the glob in `src/icons.ts`.
-6. Use another mtrl component: call its `define*()` and import its stylesheet (`mtrl/elements/css/<name>`) in `src/main.tsx`. Only what you register is bundled.
+4. Default theme: set `theme` in `brand.ts` and import the same `mtrl/themes/<name>` in `src/main.tsx`. Other themes: listed in `src/theme.ts`.
+5. Icons: add a Material Symbols name to the glob in `src/icons.ts`.
+6. Another mtrl component: call its `define*()` and import its stylesheet in `src/main.tsx`. Only what you register is bundled.
+7. App icon: replace `public/icon-512.png`, then `npx tauri icon public/icon-512.png`.
 
-## Data in the repo
+## For developers
 
-Everything goes into `<folder>/` of the repo the user picks: `tasks.json`, `items.json`, `inbox.json` and a `README.md` that explains the format to people and AI agents. Edit the files by hand or with an agent, as long as you bump `updatedAt` and mark deletes with `"deleted": true`.
-
-## Sign-in
-
-The build uses public OAuth client IDs (no secrets) and a relay for the GitHub token exchange, set in `src/brand.ts`. They belong to the author's sign-in apps. For your own copy, register your own and set them in `brand.ts` or as repository variables `VITE_GH_CLIENT_ID`, `VITE_GH_RELAY`, `VITE_GH_APP_SLUG`. How: [OAUTH-APPS.md](https://github.com/barton-muller/git-as-backend/blob/main/docs/OAUTH-APPS.md). GitLab, Codeberg and pasted tokens need no relay. A self-hosted git server must be allowed in the Content Security Policy: set the variable `VITE_CSP_CONNECT="https://git.example.org"`.
-
-## Deploy
-
-In the repository settings, Pages, set the source to GitHub Actions. Then every push to `main` runs `.github/workflows/deploy.yml`: install, test, build, publish. The site is at `https://<owner>.github.io/<repo>/`.
-
-## Limits
-
-- Data is a few JSON files, not for uploads or heavy writes.
-- Files in the repo are not encrypted. Use a private repo.
-- Reads can lag a few seconds behind a write on GitHub.
-- mtrl is pre-1.0. Pin its version (done in `package.json`) and read its changelog before upgrading.
-
-## Claude usage badge
-`tools/usage-tracker/` reads your local Claude Code transcripts (stdlib Python, run with `uv`). The project name is the folder name, so rename `name` in `package.json` to match your repo folder.
-
-```sh
-npm run usage     # tokens, cost and footprint estimate for this project
-npm run badge     # writes .usage-badge/{tokens,cost,energy}.json; commit them
-npm run hook      # once per clone: git pre-commit hook refreshes the badge on every commit
 ```
-Badge for the README (replace user and repo):
-`![Claude tokens](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/USER/REPO/main/.usage-badge/tokens.json)`
+npm install
+npm run dev          # http://localhost:5173
+npm test             # model and sync checks, no network
+npm run test:ui      # Playwright, phone and desktop
+npm run build
+npm run screenshots  # refresh docs/img for the README
+```
 
-## Test and run recipes
-Need the shared shell: `cd ~/dev/appdev/env && nix develop`, and `gitea-up` for the host test.
-- `npm test`: model and sync against in-memory fakes, no network.
-- `npm run test:host`: two-device sync against a real git server (local Gitea; set `HOST_URL`/`HOST_TOKEN` for GitHub or GitLab, it uses a throwaway branch).
-- `npm run test:ui`: Playwright on phone and desktop against the production build.
+| Path | What it holds |
+|---|---|
+| `src/model.ts`, `src/syncCore.ts` | Data model and three-way merge. No React or browser APIs, so `npm test` runs them in Node |
+| `src/sync.ts`, `src/store.tsx`, `src/auth.ts` | Connecting a repo, app state, sign-in (browser or system browser) |
+| `src/theme.ts`, `src/about.ts`, `src/signedIn.ts` | Appearance, version display, the page shown after browser sign-in |
+| `src/AppShell.tsx`, `src/views/` | Layout, example views, Settings and the sync steps |
+| `src-tauri/` | Android and macOS shell (Tauri 2) |
+| `.github/workflows/` | `deploy.yml` (Pages), `release.yml` (APK and DMG) |
+| `scripts/` | Tests, `setup-release.sh`, screenshots |
+| `docs/` | [Setup](docs/SETUP.md), [development notes](docs/DEVELOPMENT.md), [README template](docs/README.template.md) |
 
-## Optional: desktop and Android with Tauri
-Ignore `src-tauri/` for a web-only app. Otherwise set `identifier` (reverse-domain, currently `eu.mullerwager.md3starter`) and `productName` in `src-tauri/tauri.conf.json`, then run `npx tauri android init --ci` again and re-apply `MainActivity.kt` (it lives in `gen/`, which is regenerated; copy the inset code from git history). Then:
-- `npm run test:tauri`: desktop smoke test (builds, launches, checks no panic and a WebView process).
-- `npm run tauri dev` (desktop), `npm run tauri build`.
-- Android (SDK, NDK and emulator come from home-manager): `npm run tauri android build -- --debug --apk --target aarch64`, install with `adb install -r`. An emulator named `appdev-pixel` exists: `emulator -avd appdev-pixel`. A headless emulator is slow on first boot (System UI may ask to wait).
-- Android insets are handled natively in `MainActivity.kt`, not in CSS.
+Limits: data is a few JSON files, not for uploads or heavy writes. Files in the repo are not encrypted, so use a private repo. mtrl is pre-1.0 and pinned in `package.json`.
 
-## Sign in through the system browser (Tauri)
-Inside the Tauri window `src/auth.ts` opens the sign-in page in the default browser and catches the redirect on a loopback address (`http://127.0.0.1:<port>/`, RFC 8252), then finishes the sign-in and reloads. Needs git-as-backend with the browser sign-in options, plus, once per provider:
-- list `http://127.0.0.1` as a callback URL on the GitHub App, and on the GitLab and Codeberg apps (GitLab may need the exact port);
-- add `http://127.0.0.1` and `tauri://localhost` (and `http://tauri.localhost` for Windows and Android) to the relay's `ALLOWED_ORIGINS`.
-Until then use an access token. The web build is unaffected.
+## About this project
+
+Made by one person with Claude, an AI assistant, which wrote most of the code from the author's instructions. The token and energy badges come from a log of that work and cover the whole workspace the starter and its apps were built in, not this repo alone; the assumptions are in [DEVELOPMENT.md](docs/DEVELOPMENT.md#usage-badge). The model, sync and shells have automated tests; the interface is checked by hand and with screenshots, so expect rough edges. Issues and pull requests are welcome.
+
+## Licence
+
+[MIT](LICENSE).

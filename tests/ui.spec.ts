@@ -19,3 +19,25 @@ test('no layout overflow', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('theme picker changes the theme and is remembered', async ({ page }) => {
+  await page.goto('/#/settings');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'forest');
+  // the select lives in shadow DOM; drive it through its element API
+  await page.evaluate(() => {
+    const s = document.querySelector('m-select') as any;
+    s.value = 'ocean';
+    s.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(html).toHaveAttribute('data-theme', 'ocean');
+  await page.evaluate(() => {
+    const r = document.querySelector('m-radios') as any;
+    r.value = 'dark';
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(html).toHaveAttribute('data-theme-mode', 'dark');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'ocean');
+  await expect(html).toHaveAttribute('data-theme-mode', 'dark');
+});

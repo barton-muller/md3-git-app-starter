@@ -100,3 +100,4 @@ m-list { --mtrl-list-bg: transparent; background: transparent; }
 .actgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .actgrid > m-button { display: flex; width: 100%; }
 .actgrid > m-button::part(button) { width: 100%; justify-content: center; }
+.sub { margin-top: 16px; }

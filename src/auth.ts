@@ -1,6 +1,7 @@
 import { get, set, del } from 'idb-keyval';
 import { createAuth, type ProviderId } from 'git-as-backend/auth';
 import { BRAND } from './brand';
+import { signedInPage } from './signedIn';
 
 // Sign in with GitHub, GitLab or Codeberg through git-as-backend: PKCE, the relay swap for GitHub, token renewal.
 // This file wires it to this app's storage and address. After sign-in the app talks to the host directly with the user's token.
@@ -18,7 +19,7 @@ const HOME = 'https://barton-muller.github.io/'; // the one redirect registered 
 const tauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 async function loopback(): Promise<string> {
   const { start, onUrl, cancel } = await import('@fabianlars/tauri-plugin-oauth');
-  const port = await start({ response: 'Signed in. You can close this tab and go back to the app.' });
+  const port = await start({ response: signedInPage() });
   const stop = await onUrl(async (url) => {
     stop();
     await cancel(port).catch(() => {});
