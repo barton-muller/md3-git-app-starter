@@ -94,46 +94,6 @@ jobs:
       - name: Name the file
         run: |
           mkdir -p out
-          for f in src-tauri/target/release/bundle/dmg/*.dmg; do cp "$f" "out/starter-${{ needs.check.outputs.version }}-macos-arm64.dmg"; done
-      - uses: actions/upload-artifact@v4
-        with: { name: macos-dmg, path: out/*.dmg, if-no-files-found: error }
-
-  android:
-    needs: check
-    if: needs.check.outputs.go == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
-      - name: SDK, NDK
-        run: |
-          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
-          yes | "$SDKM" --licenses >/dev/null || true
-          "$SDKM" "cmdline-tools;latest" >/dev/null
-          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$SDKM" --list 2>/dev/null | grep -E "platforms;android-3[67]|ndk;30" | head
-          "$SDKM" "platforms;android-37.0" "ndk;30.0.16248370" >/dev/null
-      - uses: dtolnay/rust-toolchain@stable
-        with: { targets: "aarch64-linux-android" }
-      - run: npm ci
-      - name: Signing key
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: |
-          [ -n "$KEYSTORE" ] || { echo "ANDROID_KEYSTORE_BASE64 secret is missing"; exit 1; }
-          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
-          printf 'storeFile=%s\npassword=%s\nkeyAlias=%s\n' "$RUNNER_TEMP/release.jks" "$PASSWORD" "$ALIAS" > src-tauri/gen/android/app/keystore.properties
-      - run: npm run tauri android build -- --apk --target aarch64
-        env:
-          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/30.0.16248370
-      - name: Name the file
-        run: |
-          mkdir -p out
           apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
           [ -n "$apk" ] || { echo "no release APK"; exit 1; }
           cp "$apk" "out/starter-${{ needs.check.outputs.version }}-android.apk"
