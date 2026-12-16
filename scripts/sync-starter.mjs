@@ -16,6 +16,7 @@ import { dirname, join, relative } from 'node:path';
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : undefined; };
 const dry = process.argv.includes('--dry');
 const STATE = '.starter.json';
+if (!existsSync('package.json')) { console.error('Run this from the root of the app (no package.json here).'); process.exit(1); }
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : {};
 const repo = arg('repo') ?? state.repo ?? 'https://github.com/barton-muller/md3-git-app-starter.git';
 
@@ -31,7 +32,7 @@ if (!ref) {
 }
 const tmp = mkdtempSync(join(tmpdir(), 'starter-'));
 try {
-  git('clone', '--quiet', '--depth', '1', '--branch', ref, repo, tmp);
+  git('-c', 'advice.detachedHead=false', 'clone', '--quiet', '--depth', '1', '--branch', ref, repo, tmp);
   const manifest = JSON.parse(readFileSync(join(tmp, 'starter.json'), 'utf8'));
   const sha = execFileSync('git', ['-C', tmp, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
 
