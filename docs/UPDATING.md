@@ -57,7 +57,7 @@ The first sync is the biggest, because the app has drifted from the starter. Do 
 - **Tauri.** Compare the watched files in `src-tauri/` with the starter by hand: plugins (`opener`, `oauth`), capabilities and the Android manifest.
 - Run `npm install`, `npm test`, `npm run build`, then try the app.
 
-`.starter-ignore` takes one path or glob per line (`*` within a folder, `**` across folders), with `#` comments.
+`.starter-ignore` takes one path or glob per line (to keep one `package.json` entry out of the merge, write `package.json#dependencies.git-as-backend` or `package.json#scripts.test:android`) (`*` within a folder, `**` across folders), with `#` comments.
 
 ## Releasing the starter itself
 
