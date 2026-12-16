@@ -10,21 +10,14 @@ import { Inbox } from './views/Inbox';
 import { Items } from './views/Items';
 import { Settings } from './views/Settings';
 import { Tasks } from './views/Tasks';
-import { JoinShareDialog, loadPending, clearPending, type PendingJoin } from './views/connect/ShareSteps';
-import type { ShareScope } from './gacb';
+import { JoinShareDialog, loadPending, clearPending, parseShareUrl, type PendingJoin } from './views/connect/ShareSteps';
 
 const IDS = ['tasks', 'items', 'inbox', 'settings'] as const;
 type View = (typeof IDS)[number];
 const TITLES: Record<View, string> = { tasks: 'Tasks', items: 'Items', inbox: 'Inbox', settings: 'Settings' };
 const read = (): View => { const h = location.hash.replace(/^#\/?/, '').split('?')[0] as View; return IDS.includes(h) ? h : 'tasks'; };
-// #/join?share=<id>&secret=<secret>&scope=<verified|anyone>: a link someone shared a list with, opened on a fresh device.
-const readJoin = (): PendingJoin | null => {
-  if (!location.hash.startsWith('#/join?')) return null;
-  const q = new URLSearchParams(location.hash.slice('#/join?'.length));
-  const shareId = q.get('share'), secret = q.get('secret');
-  const scope = (q.get('scope') === 'anyone' ? 'anyone' : 'verified') as ShareScope;
-  return shareId && secret ? { shareId, secret, scope } : null;
-};
+// #/join?g=<payload>: a link someone shared data with, opened on a fresh device.
+const readJoin = (): PendingJoin | null => parseShareUrl(location.hash);
 
 export function App() {
   const [view, setView] = useState<View>(read);
@@ -73,7 +66,7 @@ export function App() {
       {view === 'items' && <Items />}
       {view === 'inbox' && <Inbox />}
       {view === 'settings' && <Settings />}
-      {join && <JoinShareDialog shareId={join.shareId} secret={join.secret} scope={join.scope} onClose={closeJoin} />}
+      {join && <JoinShareDialog scope={join.scope} refs={join.refs} onClose={closeJoin} />}
     </AppShell>
   );
 }

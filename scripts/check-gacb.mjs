@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { fakes } from 'git-as-backend/testing';
 import worker from 'git-as-backend-central';
 import { fakeKV } from 'git-as-backend-central/test/fake-kv.mjs';
-import { gacbStore, tickOnlyPermission } from '../src/gacb.ts';
+import { gacbStore, multiShareStore, createShares, revokeShare, tickOnlyPermission } from '../src/gacb.ts';
 import { syncState } from '../src/syncCore.ts';
 import { emptyState } from '../src/model.ts';
 
@@ -162,6 +162,65 @@ test('Mode 2 demo: share is folder-scoped, matching where this app keeps its rea
 
     const final = JSON.parse(server.files()['md3-starter/tasks.json']);
     assert.equal(final.milk.done, true, 'write lands in the folder-scoped file, not the repo root');
+  } finally {
+    unstub();
+  }
+});
+
+test('Mode 2 demo: one link bundles two kinds (tasks tick, items create) as one multiShareStore', async () => {
+  const kv = fakeKV();
+  const server = fakes.gitlab();
+  server.seed({
+    'md3-starter/tasks.json': JSON.stringify({ milk: { id: 'milk', updatedAt: 1, text: 'Buy milk', done: false } }),
+    'md3-starter/items.json': '{}',
+  });
+  const hostFetch = withUser(server, { 'owner-token': { id: 1, username: 'owner' }, 'friend-token': { id: 2, username: 'friend' } });
+  const unstub = stubFetch(kv, hostFetch);
+  try {
+    const shares = await createShares(`${server.origin}/${server.repo}.git`, 'owner-token', 'owner', 'verified',
+      [{ kind: 'tasks', tick: true }, { kind: 'items', create: true }], ENDPOINT);
+    assert.equal(shares.length, 2);
+
+    const store = multiShareStore(shares, { token: () => 'friend-token' }, ENDPOINT);
+    const only = ['tasks.json', 'items.json'];
+    const out1 = await syncState(store, emptyState(), null, only);
+    assert.equal(out1.state.tasks.milk.done, false);
+
+    // Tick the task (granted) and add an item (granted) in the same sync.
+    const local2 = {
+      ...out1.state,
+      tasks: { ...out1.state.tasks, milk: { ...out1.state.tasks.milk, done: true, updatedAt: Date.now() } },
+      items: { ...out1.state.items, soap: { id: 'soap', updatedAt: Date.now(), name: 'Soap', note: '', icon: 'home' } },
+    };
+    const out2 = await syncState(store, local2, out1.base, only);
+    assert.equal(out2.state.tasks.milk.done, true, 'tick on the tasks share lands');
+    assert.equal(out2.state.items.soap.name, 'Soap', 'add on the items share lands');
+
+    // Try to rename the task (never granted on the tasks share) — rejected; the earlier successful writes stand.
+    const local3 = { ...out2.state, tasks: { ...out2.state.tasks, milk: { ...out2.state.tasks.milk, text: 'Buy oat milk', updatedAt: Date.now() } } };
+    await assert.rejects(() => syncState(store, local3, out2.base, only));
+
+    const finalTasks = JSON.parse(server.files()['md3-starter/tasks.json']);
+    const finalItems = JSON.parse(server.files()['md3-starter/items.json']);
+    assert.equal(finalTasks.milk.done, true);
+    assert.equal(finalTasks.milk.text, 'Buy milk');
+    assert.equal(finalItems.soap.name, 'Soap');
+  } finally {
+    unstub();
+  }
+});
+
+test('Mode 2 demo: a revoked share can no longer be joined', async () => {
+  const kv = fakeKV();
+  const server = fakes.gitlab();
+  server.seed({ 'md3-starter/tasks.json': '{}' });
+  const hostFetch = withUser(server, { 'owner-token': { id: 1, username: 'owner' }, 'friend-token': { id: 2, username: 'friend' } });
+  const unstub = stubFetch(kv, hostFetch);
+  try {
+    const [share] = await createShares(`${server.origin}/${server.repo}.git`, 'owner-token', 'owner', 'verified', [{ kind: 'tasks', tick: true }], ENDPOINT);
+    await revokeShare(share.shareId, share.secret, ENDPOINT);
+    const store = gacbStore(share.shareId, share.secret, { token: () => 'friend-token' }, ENDPOINT);
+    await assert.rejects(() => syncState(store, emptyState(), null, ['tasks.json']));
   } finally {
     unstub();
   }

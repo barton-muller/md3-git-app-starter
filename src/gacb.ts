@@ -1,8 +1,15 @@
-// Client for git-as-backend-central (gacb): proving Mode 2 (peer sharing) by letting the owner of a tasks
-// list hand an invitee a tick-only share, without ever giving the invitee the owner's real git token.
-// See appdev/projects/gacb-design.md for the design.
+// Client for git-as-backend-central (gacb): Mode 2 (peer sharing), letting the owner of this app's data
+// hand an invitee a scoped share — which kinds, and what they may do to each — without ever giving the
+// invitee the owner's real git token. See appdev/projects/gacb-design.md for the design.
+//
+// gacb's own permission object is one path (file) with one ops list (see git-as-backend-central/src/
+// permission.js) — a share can't mix rules for two files. This app lets the owner grant several kinds
+// (tasks/items/inbox) in one link by creating one gacb share PER kind behind the scenes and bundling their
+// shareId+secret pairs into a single link (see createGrant/parseGrantLink below, and the composite Store
+// multiShareStore builds to make that bundle look like one store to the rest of the sync code).
 import { Conflict, type Store } from 'git-as-backend/store';
 import { BRAND } from './brand.ts';
+import { FILE, type Kind } from './model.ts';
 
 export const GACB_ENDPOINT = (import.meta.env?.VITE_GACB_ENDPOINT as string | undefined) || 'https://git-as-backend-central.barton-fna.workers.dev';
 
@@ -10,18 +17,48 @@ export interface ShareInfo { shareId: string; secret: string }
 
 export type ShareScope = 'verified' | 'anyone';
 
-// The permission this demo hands to an invitee: tick (and untick) existing tasks in tasks.json, nothing
-// else. Matches md3-git-app-starter's Task shape (src/model.ts): { id, updatedAt, deleted?, sample?, text,
-// done }. 'verified': gacb checks the invitee's identity against GitHub itself before they can join.
-// 'anyone': whoever has the link can join as a self-chosen name, no sign-in check — convenient for a small
-// trusted group, but not a real security boundary (anyone with the link can claim any name).
-export function tickOnlyPermission(scope: ShareScope) {
+// What the owner grants for one kind. `tick` only makes sense for tasks (the only kind with a boolean
+// toggle field, model.ts's Task.done) — offered generically so another app built from this starter can
+// wire its own boolean field in the same spot. `create`/`delete` apply to any kind: delete is a setField on
+// the `deleted` tombstone flag (model.ts's convention), never a literal key removal (gacb's removeRecord
+// op kind is unused here for that reason — this app never removes a key, only tombstones it).
+export interface KindGrant { kind: Kind; tick?: boolean; create?: boolean; delete?: boolean }
+
+const TICK_FIELD: Partial<Record<Kind, string>> = { tasks: 'done' };
+
+// Builds the record-shape fields an addRecord op can set, for one kind. Keeps CREATE's allowed fields in
+// sync with model.ts's own record shapes, rather than hand-duplicating them per kind.
+const RECORD_FIELDS: Record<Kind, { field: string; valueType: 'boolean' | 'string' }[]> = {
+  tasks: [{ field: 'text', valueType: 'string' }, { field: 'done', valueType: 'boolean' }],
+  items: [{ field: 'name', valueType: 'string' }, { field: 'note', valueType: 'string' }, { field: 'icon', valueType: 'string' }],
+  inbox: [{ field: 'title', valueType: 'string' }, { field: 'body', valueType: 'string' }, { field: 'read', valueType: 'boolean' }],
+};
+
+// One gacb object permission per granted kind. 'verified': gacb checks the invitee's identity against the
+// host itself before they can join. 'anyone': whoever has the link can join as a self-chosen name, no
+// sign-in check — convenient for a small trusted group, but not a real security boundary (anyone with the
+// link can claim any name).
+export function kindPermission(grant: KindGrant, scope: ShareScope) {
+  const ops: Record<string, unknown>[] = [];
+  const tickField = TICK_FIELD[grant.kind];
+  if (grant.tick && tickField) ops.push({ kind: 'setField', field: tickField, valueType: 'boolean', scope: 'any' });
+  // No allowOverwrite: append-only (gacb's permission.js) — an invitee with `create` can add a new record
+  // but never edit an existing one, including one of their own. Fine for the demo's own kinds, none of
+  // which have a separate edit op; the UI (Items.tsx) blocks opening an existing item for edit under a
+  // gacb config outright, rather than letting a save attempt fail with a bare sync error.
+  if (grant.create) ops.push({ kind: 'addRecord', scope: 'any', fields: RECORD_FIELDS[grant.kind] });
+  if (grant.delete) ops.push({ kind: 'setField', field: 'deleted', valueType: 'boolean', scope: 'any' });
   return {
-    path: { kind: 'file', name: 'tasks.json' },
+    path: { kind: 'file', name: FILE(grant.kind) },
     itemsKey: null,
     identity: scope === 'verified' ? 'verified' : 'self-asserted',
-    ops: [{ kind: 'setField', field: 'done', valueType: 'boolean', scope: 'any' }],
+    ops,
   } as const;
+}
+
+// Back-compat default used by the gacb check script and any caller not yet updated for the full builder.
+export function tickOnlyPermission(scope: ShareScope) {
+  return kindPermission({ kind: 'tasks', tick: true }, scope);
 }
 
 async function call<T>(endpoint: string, path: string, body: unknown): Promise<T> {
@@ -38,11 +75,22 @@ async function call<T>(endpoint: string, path: string, body: unknown): Promise<T
   return data;
 }
 
-// Owner side: share a repo's tasks.json, tick-only, with whoever has the link. `hostToken` is the owner's
-// own fresh access token for the repo's host — gacb holds it from here on; the owner's own device keeps
-// syncing by proxying through gacb too (same store as the invitee, see gacbStore below), not direct.
-export async function createTickOnlyShare(repoUrl: string, hostToken: string, ownerId: string, scope: ShareScope): Promise<ShareInfo> {
-  return call<ShareInfo>(GACB_ENDPOINT, '/shares', { repoUrl, folder: BRAND.folder, hostToken, ownerId, mode: 'peer', permission: tickOnlyPermission(scope) });
+// Owner side: one gacb share per granted kind. `hostToken` is the owner's own fresh access token for the
+// repo's host — gacb holds it from here on; the owner's own device keeps syncing by proxying through gacb
+// too (same store as the invitee, see multiShareStore below), not direct.
+export async function createShares(repoUrl: string, hostToken: string, ownerId: string, scope: ShareScope, grants: KindGrant[], endpoint = GACB_ENDPOINT): Promise<ShareInfo[]> {
+  return Promise.all(grants.map((g) =>
+    call<ShareInfo>(endpoint, '/shares', { repoUrl, folder: BRAND.folder, hostToken, ownerId, mode: 'peer', permission: kindPermission(g, scope) })
+  ));
+}
+
+export async function createTickOnlyShare(repoUrl: string, hostToken: string, ownerId: string, scope: ShareScope, endpoint = GACB_ENDPOINT): Promise<ShareInfo> {
+  const [share] = await createShares(repoUrl, hostToken, ownerId, scope, [{ kind: 'tasks', tick: true }], endpoint);
+  return share!;
+}
+
+export async function revokeShare(shareId: string, secret: string, endpoint = GACB_ENDPOINT): Promise<void> {
+  await call(endpoint, `/shares/${shareId}/revoke`, { secret });
 }
 
 export interface GacbJoinIdentity { token?: string | (() => string | Promise<string>); callerId?: string }
@@ -100,6 +148,66 @@ export function gacbStore(shareId: string, secret: string, identity: GacbJoinIde
     },
     async commit(expected: string | null, changes: Record<string, string | null>, message?: string) {
       return proxy<string>('write', { changes, message, expectedRevision: expected });
+    },
+  };
+}
+
+export interface JoinedShare { shareId: string; secret: string }
+
+// A gacb link can bundle several shares (one per granted kind, see createShares). syncFiles (git-as-
+// backend/merge) only ever talks to one Store with one opaque revision and one id-namespace — this wraps N
+// gacbStores as one Store, routing each file to whichever underlying share's own fetch() actually reports
+// it (a share only ever reports the one file its permission's path rule matches), and composing their
+// revisions/ids so each stays wholly on its own side: a conflict or write on one share can never touch
+// another's revision, since syncFiles only ever compares/round-trips these strings, never parses them.
+export function multiShareStore(shares: JoinedShare[], identity: GacbJoinIdentity, endpoint = GACB_ENDPOINT): Store {
+  const stores = shares.map((s) => gacbStore(s.shareId, s.secret, identity, endpoint));
+  let storeByPath = new Map<string, Store>();
+
+  return {
+    host: 'gacb',
+    capabilities: { createOnEmpty: false, concurrency: 'branch' as const },
+    async repoInfo() {
+      return { defaultBranch: 'main', canWrite: true };
+    },
+    async ensureBranch() {
+      return false;
+    },
+    async fetch() {
+      const snaps = await Promise.all(stores.map((s) => s.fetch()));
+      const files: Record<string, string> = {};
+      const revisions: Record<string, string | null> = {};
+      storeByPath = new Map();
+      snaps.forEach((snap, i) => {
+        revisions[shares[i]!.shareId] = snap.revision;
+        for (const [path, id] of Object.entries(snap.files)) {
+          files[path] = `${i}:${id}`;
+          storeByPath.set(path, stores[i]!);
+        }
+      });
+      return { revision: JSON.stringify(revisions), files };
+    },
+    async read(id: string) {
+      const [i, ...rest] = id.split(':');
+      const store = stores[Number(i)];
+      if (!store) throw new Error(`gacb read: unknown share index ${i}`);
+      return store.read(rest.join(':'));
+    },
+    async commit(expected: string | null, changes: Record<string, string | null>, message?: string) {
+      const revisions = expected ? (JSON.parse(expected) as Record<string, string | null>) : {};
+      const byStore = new Map<Store, Record<string, string | null>>();
+      for (const [path, text] of Object.entries(changes)) {
+        const store = storeByPath.get(path);
+        if (!store) throw new Error(`gacb commit: ${path} is not covered by any joined share`);
+        (byStore.get(store) ?? byStore.set(store, {}).get(store)!)[path] = text;
+      }
+      const results = await Promise.all(stores.map(async (store, i) => {
+        const own = byStore.get(store);
+        if (!own) return revisions[shares[i]!.shareId] ?? null;
+        return store.commit(revisions[shares[i]!.shareId] ?? null, own, message);
+      }));
+      const next = Object.fromEntries(stores.map((_, i) => [shares[i]!.shareId, results[i] ?? null]));
+      return JSON.stringify(next);
     },
   };
 }
