@@ -4,7 +4,7 @@ import { Ico } from '../../ui';
 import { useStore } from '../../store';
 import { configured } from '../../sync';
 import { Account, NewRepoDialog, SignedOut, SyncButton, addExisting, useChoose, useEvent, useSyncLine } from './parts';
-import { SharedListStep } from './ShareSteps';
+import { SharedListStep } from '../gacb/ShareSteps';
 import type { Connect } from './useConnect';
 
 export function Step({ n, title, done, body, trailing }: { n: number; title: string; done: boolean; body: React.ReactNode; trailing?: React.ReactNode }) {

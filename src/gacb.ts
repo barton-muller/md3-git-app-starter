@@ -10,6 +10,7 @@
 import { Conflict, type Store } from 'git-as-backend/store';
 import { BRAND } from './brand.ts';
 import { FILE, type Kind } from './model.ts';
+import type { ProviderId } from './auth.ts';
 
 export const GACB_ENDPOINT = (import.meta.env?.VITE_GACB_ENDPOINT as string | undefined) || 'https://git-as-backend-central.barton-fna.workers.dev';
 
@@ -223,3 +224,39 @@ export function multiShareStore(shares: JoinedShare[], identity: GacbJoinIdentit
     },
   };
 }
+
+// ---- sync.ts integration ----
+// Kept here, not inlined in sync.ts, so sync.ts (a starter-managed file, see starter.json) only ever needs
+// one import and one small branch per hook — removing gacb from an app built on this starter is: delete
+// this file, delete views/gacb/, delete scripts/check-gacb.mjs, and remove the few `cfg.kind === 'gacb'`
+// branches sync.ts/views still carry (none of which import anything from here once this file is gone).
+
+// One joined share per granted kind (see createShares/KindGrant above), bundled under one link. `grant` is
+// what this share actually allows — known at share-creation time, carried in the link so this device
+// doesn't need an extra round trip to ask gacb what each share is for before it can scope its own sync to
+// it, or decide which UI controls (add/delete/tick) the grant can actually back.
+export interface GacbShareRef extends JoinedShare { grant: KindGrant }
+// A share received from someone else via gacb: no repo/token of our own, just the joined shares. `provider`
+// (verified shares) is this device's own sign-in, used to prove our identity to gacb on join; `callerId`
+// (anyone-with-the-link shares) is the self-chosen name used instead.
+export interface GacbConfig { kind: 'gacb'; shares: GacbShareRef[]; provider?: ProviderId; callerId?: string }
+
+export const gacbConfigured = (c: GacbConfig) => c.shares.length > 0 && !!(c.provider || c.callerId);
+
+// sync.ts's storeFor, for a GacbConfig: one multiShareStore per distinct set of joined shares, cached like
+// every other store there (see sync.ts's own `stores` map for the direct-repo case).
+const gacbStores = new Map<string, Promise<Store>>();
+export function gacbStoreFor(c: GacbConfig, freshToken: (p: ProviderId) => () => Promise<string>): Promise<Store> {
+  const key = `gacb\n${c.shares.map((s) => `${s.shareId}:${s.secret}`).join(',')}`;
+  let s = gacbStores.get(key);
+  if (!s) {
+    const identity = c.provider ? { token: freshToken(c.provider) } : { callerId: c.callerId };
+    s = Promise.resolve(multiShareStore(c.shares, identity));
+    gacbStores.set(key, s);
+  }
+  return s;
+}
+
+// sync.ts's syncNow, for a GacbConfig: only ever syncs the kinds its joined shares were granted — never
+// README.md or any other kind, which no joined share's permission has an op for and would reject.
+export const gacbOnly = (c: GacbConfig) => c.shares.map((s) => FILE(s.grant.kind));

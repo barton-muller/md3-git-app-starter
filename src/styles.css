@@ -1,6 +1,6 @@
 /* This app's own styles. The shared shell styles are in shell.css (managed by the starter). */
 
-/* gacb share links (src/views/connect/ShareSteps.tsx) — not a shell-level concern, so kept here rather
+/* gacb share links (src/views/gacb/ShareSteps.tsx) — not a shell-level concern, so kept here rather
    than in the managed shell.css. */
 .share-link { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .share-link-text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; padding: 8px 12px; border-radius: var(--mtrl-sys-shape-corner-small, 8px); background: var(--mtrl-sys-color-surface-container-high); color: var(--mtrl-sys-color-on-surface); }

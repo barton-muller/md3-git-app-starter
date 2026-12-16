@@ -5,7 +5,7 @@ import { useConnect } from './connect/useConnect';
 import { ConnectSteps } from './connect/ConnectSteps';
 import { About } from './settings/About';
 import { Appearance } from './settings/Appearance';
-import { ShareCard } from './connect/ShareSteps';
+import { ShareCard } from './gacb/ShareSteps';
 
 export function Settings() {
   const { state, cfg, clearSamples } = useStore();

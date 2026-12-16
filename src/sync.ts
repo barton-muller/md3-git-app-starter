@@ -2,8 +2,10 @@ import { storeFromUrl, type Store } from 'git-as-backend/store';
 import type { SyncBase } from 'git-as-backend/merge';
 import { BRAND } from './brand';
 import { freshAccess, type ProviderId } from './auth';
-import { multiShareStore, type JoinedShare, type KindGrant } from './gacb';
-import { FILE } from './model.ts';
+// gacb (Mode 2 sharing, see gacb.ts) is an optional add-on: everything it needs from this managed file is
+// this one import plus a handful of small `c.kind === 'gacb'` branches below. Removing it from an app built
+// on this starter: delete gacb.ts, views/gacb/, scripts/check-gacb.mjs, and these branches.
+import { gacbConfigured, gacbOnly, gacbStoreFor, type GacbConfig } from './gacb';
 import type { State } from './model.ts';
 import { syncState as run, type SyncOutcome } from './syncCore.ts';
 
@@ -13,19 +15,11 @@ const local = (url: string) => (LOCAL && /^http:/.test(url) ? { allowInsecureLoc
 
 // provider is set when connected by sign-in; token is set for a pasted access token; server is the host's origin, unset for GitHub.
 export interface DirectConfig { kind?: undefined; repo: string; branch: string; token?: string; provider?: ProviderId; server?: string }
-// One joined share per granted kind (see gacb.ts's createShares/KindGrant), bundled under one link.
-// `grant` is what this share actually allows — known at share-creation time, carried in the link so this
-// device doesn't need an extra round trip to ask gacb what each share is for before it can scope its own
-// sync to it, or decide which UI controls (add/delete/tick) the grant can actually back.
-export interface GacbShareRef extends JoinedShare { grant: KindGrant }
-// A share received from someone else via git-as-backend-central (gacb): no repo/token of our own, just the
-// joined shares. `provider` (verified shares) is this device's own sign-in, used to prove our identity to
-// gacb on join; `callerId` (anyone-with-the-link shares) is the self-chosen name used instead.
-export interface GacbConfig { kind: 'gacb'; shares: GacbShareRef[]; provider?: ProviderId; callerId?: string }
+export type { GacbConfig, GacbShareRef } from './gacb';
 export type SyncConfig = DirectConfig | GacbConfig;
 
 export const configured = (c: SyncConfig | null): c is SyncConfig =>
-  !!c && (c.kind === 'gacb' ? c.shares.length > 0 && !!(c.provider || c.callerId) : (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
+  !!c && (c.kind === 'gacb' ? gacbConfigured(c) : (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
 
 // Checks the repo and the token and returns the connection to save. The errors say what is wrong.
 export async function connectWithToken(url: string, token: string, branch: string): Promise<SyncConfig> {
@@ -49,16 +43,7 @@ function freshToken(provider: ProviderId) {
 
 const stores = new Map<string, Promise<Store>>();
 function storeFor(c: SyncConfig): Promise<Store> {
-  if (c.kind === 'gacb') {
-    const key = `gacb\n${c.shares.map((s) => `${s.shareId}:${s.secret}`).join(',')}`;
-    let s = stores.get(key);
-    if (!s) {
-      const identity = c.provider ? { token: freshToken(c.provider) } : { callerId: c.callerId };
-      s = Promise.resolve(multiShareStore(c.shares, identity));
-      stores.set(key, s);
-    }
-    return s;
-  }
+  if (c.kind === 'gacb') return gacbStoreFor(c, freshToken);
   const key = `${c.server ?? ''}\n${c.repo}\n${c.branch}\n${c.token ?? ''}\n${c.provider ?? ''}`;
   let s = stores.get(key);
   if (!s) {
@@ -71,7 +56,5 @@ function storeFor(c: SyncConfig): Promise<Store> {
   return s;
 }
 
-// A gacb config only ever syncs the kinds its joined shares were granted — never README.md or any other
-// kind, which no joined share's permission has an op for and would reject.
 export const syncNow = async (c: SyncConfig, local: State, base: SyncBase | null): Promise<SyncOutcome> =>
-  run(await storeFor(c), local, base, c.kind === 'gacb' ? c.shares.map((s) => FILE(s.grant.kind)) : undefined);
+  run(await storeFor(c), local, base, c.kind === 'gacb' ? gacbOnly(c) : undefined);

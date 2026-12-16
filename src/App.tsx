@@ -10,7 +10,7 @@ import { Inbox } from './views/Inbox';
 import { Items } from './views/Items';
 import { Settings } from './views/Settings';
 import { Tasks } from './views/Tasks';
-import { JoinShareDialog, loadPending, clearPending, parseShareUrl, type PendingJoin } from './views/connect/ShareSteps';
+import { JoinShareDialog, loadPending, clearPending, parseShareUrl, type PendingJoin } from './views/gacb/ShareSteps';
 
 const IDS = ['tasks', 'items', 'inbox', 'settings'] as const;
 type View = (typeof IDS)[number];

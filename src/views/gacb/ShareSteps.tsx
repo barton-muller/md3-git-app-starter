@@ -18,7 +18,7 @@ import { configured, type GacbConfig, type GacbShareRef } from '../../sync';
 import { useStore } from '../../store';
 import { get, set } from '../../storage';
 import { KINDS, type Kind } from '../../model.ts';
-import { Step } from './ConnectSteps';
+import { Step } from '../connect/ConnectSteps';
 
 const KIND_LABEL: Record<Kind, string> = { tasks: 'Tasks', items: 'Items', inbox: 'Inbox' };
 // Which checkboxes make sense for each kind — tick only applies where model.ts has a boolean toggle field
