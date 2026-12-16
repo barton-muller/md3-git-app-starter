@@ -48,6 +48,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
       - run: npm ci
       - run: npm run tauri build -- --bundles dmg
       - name: Name the file
@@ -77,6 +79,14 @@ jobs:
           "$SDKM" "platforms;android-37.0" "ndk;30.0.16248370" >/dev/null
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: "aarch64-linux-android" }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('src-tauri/gen/android/**/*.gradle*', 'src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties') }}
       - run: npm ci
       - name: Signing key
         env:
