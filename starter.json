@@ -40,7 +40,8 @@
     "src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties",
     "src/gacb.ts",
     "src/views/gacb/**",
-    "scripts/check-gacb.mjs"
+    "scripts/check-gacb.mjs",
+    "scripts/check-starter.mjs"
   ],
   "watch": [
     "src-tauri/Cargo.toml",
@@ -74,7 +75,8 @@
       "screenshots",
       "sync:starter",
       "rename",
-      "test:gacb"
+      "test:gacb",
+      "check:starter"
     ],
     "dependencies": [
       "git-as-backend",

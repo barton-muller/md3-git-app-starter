@@ -41,3 +41,10 @@ test('theme picker changes the theme and is remembered', async ({ page }) => {
   await expect(html).toHaveAttribute('data-theme', 'ocean');
   await expect(html).toHaveAttribute('data-theme-mode', 'dark');
 });
+
+test('app CSS overrides the shared shell styles', async ({ page }) => {
+  await page.goto('/#/settings');
+  await page.addStyleTag({ content: '.card { border-radius: 3px; }' }); // unlayered, like styles.css
+  const r = await page.locator('.card').first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
+  expect(r).toBe('3px');
+});

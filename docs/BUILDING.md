@@ -1,6 +1,6 @@
 # Building an app on the starter
 
-A walk through from an empty copy to a released app. Each step says which files you touch. How the pieces work is in [ARCHITECTURE.md](ARCHITECTURE.md).
+The requirements are in [REQUIREMENTS.md](REQUIREMENTS.md); this page is the walk-through from an empty copy to a released app. Each step says which files you touch. How the pieces work is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 0. Tools
 - Node 22 or newer, and npm.

@@ -18,7 +18,7 @@ Starter for small, local-first web apps that sync to the user's own git repo. Re
 - Writing style for docs and UI text: short plain sentences, no hype words, no emojis.
 
 ## Managed files (apps made from this starter)
-`starter.json` lists the files an app takes over from the starter (`scripts/sync-starter.mjs`, weekly pull request). In an app, do not edit them: change the starter and release it. Files the app owns: `src/brand.ts`, `src/model.ts`, `src/sample.ts`, `src/store.tsx`, `src/App.tsx`, `src/main.tsx`, `src/styles.css`, `src/icons.ts`, `src/views/*.tsx`, `src-tauri/` (apart from the managed Android files), `public/`, `README.md`, the model tests. Shared styles live in `src/shell.css`, app styles in `src/styles.css`. Docs: `docs/BUILDING.md`, `docs/ARCHITECTURE.md`, `docs/UPDATING.md`.
+`starter.json` lists the files an app takes over from the starter (`scripts/sync-starter.mjs`, weekly pull request). In an app, do not edit them: change the starter and release it. Files the app owns: `src/brand.ts`, `src/model.ts`, `src/sample.ts`, `src/store.tsx`, `src/App.tsx`, `src/main.tsx`, `src/styles.css`, `src/icons.ts`, `src/views/*.tsx`, `src-tauri/` (apart from the managed Android files), `public/`, `README.md`, the model tests. Shared styles live in `src/shell.css`, app styles in `src/styles.css`. Spec: `docs/REQUIREMENTS.md` (run `npm run check:starter`). Docs: `docs/BUILDING.md`, `docs/ARCHITECTURE.md`, `docs/UPDATING.md`.
 
 ## Layout
 - `src/AppShell.tsx`: top bar, bottom bar, rail, pill. `src/Dialog.tsx`: wrapper for `<m-dialog>`.

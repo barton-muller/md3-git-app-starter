@@ -45,7 +45,7 @@ A new install shows sample data. It is marked `sample` and never written to the 
 4. When it is ready: `scripts/setup-release.sh` once (signing key, secrets, Pages), then push to `main`. Bump `version` to release the apps.
 5. Copy [docs/README.template.md](docs/README.template.md) over this file and fill it in.
 
-Step by step, with the rules and the traps: [docs/BUILDING.md](docs/BUILDING.md). How it all works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Notes for AI agents: [AGENTS.md](AGENTS.md).
+What an app must meet: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (`npm run check:starter` checks it). Step by step, with the rules and the traps: [docs/BUILDING.md](docs/BUILDING.md). How it all works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Notes for AI agents: [AGENTS.md](AGENTS.md).
 
 ## Make it yours
 
@@ -78,7 +78,7 @@ npm run screenshots  # refresh docs/img for the README
 | `.github/workflows/` | `deploy.yml` (Pages), `release.yml` (APK and DMG), `check.yml` (tests on pull requests), `sync-starter.yml` (weekly update from the starter) |
 | `scripts/` | Tests, `setup-release.sh`, screenshots |
 | `starter.json`, `scripts/sync-starter.mjs` | Which files apps take over from the starter, and the tool that does it |
-| `docs/` | [Building an app](docs/BUILDING.md), [how it works](docs/ARCHITECTURE.md), [updating apps](docs/UPDATING.md), [setup](docs/SETUP.md), [development notes](docs/DEVELOPMENT.md), [README template](docs/README.template.md) |
+| `docs/` | [Requirements](docs/REQUIREMENTS.md), [building an app](docs/BUILDING.md), [how it works](docs/ARCHITECTURE.md), [updating apps](docs/UPDATING.md), [setup](docs/SETUP.md), [development notes](docs/DEVELOPMENT.md), [README template](docs/README.template.md) |
 
 Limits: data is a few JSON files, not for uploads or heavy writes. Files in the repo are not encrypted, so use a private repo. mtrl is pre-1.0 and pinned in `package.json`.
 
