@@ -10,17 +10,26 @@ import { Inbox } from './views/Inbox';
 import { Items } from './views/Items';
 import { Settings } from './views/Settings';
 import { Tasks } from './views/Tasks';
+import { JoinShareDialog } from './views/connect/ShareSteps';
 
 const IDS = ['tasks', 'items', 'inbox', 'settings'] as const;
 type View = (typeof IDS)[number];
 const TITLES: Record<View, string> = { tasks: 'Tasks', items: 'Items', inbox: 'Inbox', settings: 'Settings' };
-const read = (): View => { const h = location.hash.replace(/^#\/?/, '') as View; return IDS.includes(h) ? h : 'tasks'; };
+const read = (): View => { const h = location.hash.replace(/^#\/?/, '').split('?')[0] as View; return IDS.includes(h) ? h : 'tasks'; };
+// #/join?share=<id>&secret=<secret>: a link someone shared a list with, opened on a fresh device.
+const readJoin = (): { shareId: string; secret: string } | null => {
+  if (!location.hash.startsWith('#/join?')) return null;
+  const q = new URLSearchParams(location.hash.slice('#/join?'.length));
+  const shareId = q.get('share'), secret = q.get('secret');
+  return shareId && secret ? { shareId, secret } : null;
+};
 
 export function App() {
   const [view, setView] = useState<View>(read);
+  const [join, setJoin] = useState(readJoin);
   const { state, ready, status, undo, redo, canUndo, canRedo, sync, cfg } = useStore();
   useEffect(() => {
-    const on = () => setView(read());
+    const on = () => { setView(read()); setJoin(readJoin()); };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -28,6 +37,7 @@ export function App() {
   useEffect(() => { if (ready) setView(read()); }, [ready]);
   useEffect(() => { document.title = `${TITLES[view]} - ${BRAND.name}`; }, [view]);
   if (!ready) return null;
+  const closeJoin = () => { setJoin(null); location.hash = '#/tasks'; };
 
   const unread = live(state.inbox).filter((m) => !m.read).length;
   const views: ShellView[] = [
@@ -54,6 +64,7 @@ export function App() {
       {view === 'items' && <Items />}
       {view === 'inbox' && <Inbox />}
       {view === 'settings' && <Settings />}
+      {join && <JoinShareDialog shareId={join.shareId} secret={join.secret} onClose={closeJoin} />}
     </AppShell>
   );
 }

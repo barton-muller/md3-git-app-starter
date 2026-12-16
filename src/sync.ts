@@ -2,6 +2,7 @@ import { storeFromUrl, type Store } from 'git-as-backend/store';
 import type { SyncBase } from 'git-as-backend/merge';
 import { BRAND } from './brand';
 import { freshAccess, type ProviderId } from './auth';
+import { gacbStore } from './gacb';
 import type { State } from './model.ts';
 import { syncState as run, type SyncOutcome } from './syncCore.ts';
 
@@ -10,10 +11,14 @@ const LOCAL = import.meta.env.VITE_ALLOW_LOCAL_HOST === '1';
 const local = (url: string) => (LOCAL && /^http:/.test(url) ? { allowInsecureLocal: true, kind: 'forgejo' as const } : {});
 
 // provider is set when connected by sign-in; token is set for a pasted access token; server is the host's origin, unset for GitHub.
-export interface SyncConfig { repo: string; branch: string; token?: string; provider?: ProviderId; server?: string }
+export interface DirectConfig { kind?: undefined; repo: string; branch: string; token?: string; provider?: ProviderId; server?: string }
+// A share received from someone else via git-as-backend-central (gacb): no repo/token of our own, just the
+// share's id and secret. `provider` is this device's own sign-in, used to prove our identity to gacb on join.
+export interface GacbConfig { kind: 'gacb'; shareId: string; secret: string; provider: ProviderId }
+export type SyncConfig = DirectConfig | GacbConfig;
 
 export const configured = (c: SyncConfig | null): c is SyncConfig =>
-  !!c && (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo);
+  !!c && (c.kind === 'gacb' ? !!c.shareId && !!c.secret && !!c.provider : (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
 
 // Checks the repo and the token and returns the connection to save. The errors say what is wrong.
 export async function connectWithToken(url: string, token: string, branch: string): Promise<SyncConfig> {
@@ -27,19 +32,29 @@ export async function connectWithToken(url: string, token: string, branch: strin
   return { token: secret, repo, server: github ? undefined : address.origin, branch: store.branch ?? info.defaultBranch };
 }
 
+function freshToken(provider: ProviderId) {
+  return async () => {
+    const t = await freshAccess(provider);
+    if (!t) throw new Error('Sign-in expired. Sign in again in Settings.');
+    return t;
+  };
+}
+
 const stores = new Map<string, Promise<Store>>();
 function storeFor(c: SyncConfig): Promise<Store> {
+  if (c.kind === 'gacb') {
+    const key = `gacb\n${c.shareId}\n${c.secret}`;
+    let s = stores.get(key);
+    if (!s) {
+      s = Promise.resolve(gacbStore(c.shareId, c.secret, freshToken(c.provider)));
+      stores.set(key, s);
+    }
+    return s;
+  }
   const key = `${c.server ?? ''}\n${c.repo}\n${c.branch}\n${c.token ?? ''}\n${c.provider ?? ''}`;
   let s = stores.get(key);
   if (!s) {
-    const provider = c.provider;
-    const token = provider
-      ? async () => {
-          const t = await freshAccess(provider);
-          if (!t) throw new Error('Sign-in expired. Sign in again in Settings.');
-          return t;
-        }
-      : c.token;
+    const token = c.provider ? freshToken(c.provider) : c.token;
     const url = `${c.server ?? 'https://github.com'}/${c.repo}`;
     s = storeFromUrl(url, { token, branch: c.branch || undefined, folder: BRAND.folder, ...local(url) });
     stores.set(key, s);
@@ -48,4 +63,7 @@ function storeFor(c: SyncConfig): Promise<Store> {
   return s;
 }
 
-export const syncNow = async (c: SyncConfig, local: State, base: SyncBase | null): Promise<SyncOutcome> => run(await storeFor(c), local, base);
+// A gacb share only ever syncs the one file it was granted (tasks.json, tick-only in this demo) — never
+// README.md or the other kinds, which the share's permission has no op for and would reject.
+export const syncNow = async (c: SyncConfig, local: State, base: SyncBase | null): Promise<SyncOutcome> =>
+  run(await storeFor(c), local, base, c.kind === 'gacb' ? (['tasks.json'] as const) : undefined);
