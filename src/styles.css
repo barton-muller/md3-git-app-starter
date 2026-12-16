@@ -17,6 +17,7 @@ code { font-size: .9em; }
 
 .content { padding: 72px 16px calc(var(--bar-h) + 96px + env(safe-area-inset-bottom)); }
 main { max-width: 720px; margin: 0 auto; }
+m-top-app-bar { z-index: 80; background: var(--mtrl-sys-color-surface); } /* keeps scrolled content (buttons, radios) behind the bar */
 m-fab { position: fixed; right: 16px; bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom)); z-index: 2; }
 m-textfield { display: block; width: 100%; margin-bottom: 12px; }
 .dialog-body { min-width: min(320px, 70vw); padding-top: 8px; }
