@@ -71,6 +71,9 @@ jobs:
         run: |
           SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           yes | "$SDKM" --licenses >/dev/null || true
+          "$SDKM" "cmdline-tools;latest" >/dev/null
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$SDKM" --list 2>/dev/null | grep -E "platforms;android-3[67]|ndk;30" | head
           "$SDKM" "platforms;android-37" "ndk;30.0.16248370" >/dev/null
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: "aarch64-linux-android" }
