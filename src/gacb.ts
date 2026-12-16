@@ -61,6 +61,18 @@ export function tickOnlyPermission(scope: ShareScope) {
   return kindPermission({ kind: 'tasks', tick: true }, scope);
 }
 
+// gacb's own fixed error vocabulary (git-as-backend-central/src/index.js's `known` list) translated to
+// something an invitee or owner can actually act on, rather than the bare code leaking into the UI as-is.
+const ERROR_TEXT: Record<string, string> = {
+  share_not_found: 'This link has been revoked or no longer exists.',
+  member_revoked: 'Your access to this link has been revoked.',
+  not_permitted: "This isn't something this link allows.",
+  unauthorized: 'Your sign-in has expired. Sign in again.',
+  bad_permission: 'This link is set up incorrectly.',
+  bad_request: 'This link is set up incorrectly.',
+  unknown_op: 'This link is set up incorrectly.',
+};
+
 async function call<T>(endpoint: string, path: string, body: unknown): Promise<T> {
   const res = await fetch(`${endpoint}${path}`, {
     method: 'POST',
@@ -70,7 +82,7 @@ async function call<T>(endpoint: string, path: string, body: unknown): Promise<T
   const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
   if (!res.ok) {
     if (data.error === 'conflict') throw new Conflict();
-    throw new Error(`gacb ${path} failed: ${data.error ?? res.status}`);
+    throw new Error(data.error ? (ERROR_TEXT[data.error] ?? data.error) : `gacb ${path} failed: ${res.status}`);
   }
   return data;
 }

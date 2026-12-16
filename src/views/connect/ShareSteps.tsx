@@ -178,8 +178,8 @@ export function ShareCard() {
   return (
     <>
       <p className="line">Let other people access and make controlled changes to your data in this repo. You can revoke each link any time.</p>
-      {owned.map((s) => <OwnedShareRow key={s.id} s={s} onRevoked={() => remove(s.id)} />)}
-      <m-button variant="outlined" onClick={() => setCreating(true)}>Create new link</m-button>
+      {owned.length > 0 && <div className="owned-shares">{owned.map((s) => <OwnedShareRow key={s.id} s={s} onRevoked={() => remove(s.id)} />)}</div>}
+      <m-button variant="outlined" icon={icon('add')} onClick={() => setCreating(true)}>Create new link</m-button>
       {justCreated && <p className="line sub">Link copied to clipboard.</p>}
       {creating && <CreateShareDialog onClose={() => setCreating(false)} onCreated={add} />}
     </>
@@ -268,7 +268,7 @@ export function JoinShareDialog({ scope, refs, onClose }: { scope: ShareScope; r
       {scope === 'verified' && auth && <p className="line">Join as {auth.login || auth.provider}? You'll get access to their {kinds}, within what they allowed.</p>}
       {scope === 'anyone' && (
         <>
-          <p className="line">Pick a name. Anyone with this link can act as any name — it's not checked.</p>
+          <p className="line">What should we call you? Anyone with this link can join under any name, so this is just for display.</p>
           <m-textfield label="Your name" variant="outlined" value={name} onInput={(e: any) => setName(e.target.value)} onKeyDown={(e: any) => e.key === 'Enter' && canJoin && void joinAnyone()} />
         </>
       )}
