@@ -5,9 +5,10 @@ import { useConnect } from './connect/useConnect';
 import { ConnectSteps } from './connect/ConnectSteps';
 import { About } from './settings/About';
 import { Appearance } from './settings/Appearance';
+import { ShareCard } from './gacb/ShareSteps';
 
 export function Settings() {
-  const { state, clearSamples } = useStore();
+  const { state, cfg, clearSamples } = useStore();
   const c = useConnect();
   const samples = Object.values(state).flatMap((r) => Object.values(r)).filter((r: any) => r.sample).length;
   const counts = `${live(state.tasks).length} tasks, ${live(state.items).length} items, ${live(state.inbox).length} notes`;
@@ -15,6 +16,7 @@ export function Settings() {
   return (
     <>
       <Section title="Sync"><ConnectSteps c={c} /></Section>
+      {cfg?.kind !== 'gacb' && <Section title="Share"><ShareCard /></Section>}
       <Appearance />
       <Section title="Data">
         <p className="line">{counts}.</p>

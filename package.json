@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node scripts/check.mjs",
+    "test:gacb": "node scripts/check-gacb.mjs",
     "usage": "uv run --project tools/usage-tracker usage-tracker report --project \"${npm_package_name}\"",
     "badge": "uv run --project tools/usage-tracker usage-tracker badge \"${npm_package_name}\" --out .usage-badge",
     "test:ui": "playwright test",
