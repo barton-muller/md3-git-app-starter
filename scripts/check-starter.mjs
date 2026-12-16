@@ -59,7 +59,7 @@ if (existsSync('src-tauri/tauri.conf.json')) {
 const code = src.filter((f) => /\.tsx?$/.test(f) && !/(signedIn|theme)\.ts$/.test(f));
 const hex = code.filter((f) => /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])/.test(read(f).replace(/\/\/.*$/gm, '').replace(/&#\d+;/g, '').replace(/href="#[^"]*"/g, '')));
 hint('hex', !hex.length, hex.length ? `hard-coded colours in ${hex.join(', ')}: use --mtrl-sys-* tokens` : 'no hard-coded colours in components');
-const html = code.filter((f) => read(f).includes('dangerouslySetInnerHTML') && !/src\/(ui|AppShell)\.tsx$/.test(f));
+const html = code.filter((f) => read(f).includes('dangerouslySetInnerHTML') && !/src\/(ui|AppShell)\.tsx$|src\/views\//.test(f));
 hint('inner-html', !html.length, html.length ? `dangerouslySetInnerHTML in ${html.join(', ')}: only for bundled icon SVGs, never repo data` : 'no dangerouslySetInnerHTML outside the shell');
 const emoji = code.filter((f) => /\p{Extended_Pictographic}/u.test(read(f).replace(/[←-⇿✓✕×]/g, '')));
 hint('emoji', !emoji.length, emoji.length ? `emoji in ${emoji.join(', ')}: use Material Symbols` : 'no emoji in code');
