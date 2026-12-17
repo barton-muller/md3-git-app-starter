@@ -83,8 +83,7 @@ function CreateShareDialog({ onClose, onCreated }: { onClose: () => void; onCrea
     try {
       const token = await freshAccess(cfg.provider);
       if (!token) throw new Error('Sign-in expired. Sign in again above.');
-      const server = cfg.server ?? 'https://github.com';
-      const shares = await createShares(`${server}/${cfg.repo}`, token, auth.login || auth.provider, scope, picked);
+      const shares = await createShares(`${cfg.server}/${cfg.repo}`, token, auth.login || auth.provider, scope, picked);
       const owned: OwnedShare = {
         id: Math.random().toString(36).slice(2),
         name: name.trim() || picked.map((g) => GACB_KINDS[g.kind].label).join(', '),

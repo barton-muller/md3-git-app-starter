@@ -13,13 +13,13 @@ import { syncState as run, type SyncOutcome } from './syncCore.ts';
 const LOCAL = import.meta.env.VITE_ALLOW_LOCAL_HOST === '1';
 const local = (url: string) => (LOCAL && /^http:/.test(url) ? { allowInsecureLocal: true, kind: 'forgejo' as const } : {});
 
-// provider is set when connected by sign-in; token is set for a pasted access token; server is the host's origin, unset for GitHub.
-export interface DirectConfig { kind?: undefined; repo: string; branch: string; token?: string; provider?: ProviderId; server?: string }
+// provider is set when connected by sign-in; token is set for a pasted access token; server is the host's origin.
+export interface DirectConfig { kind?: undefined; repo: string; branch: string; token?: string; provider?: ProviderId; server: string }
 export type { GacbConfig, GacbShareRef } from './gacb';
 export type SyncConfig = DirectConfig | GacbConfig;
 
 export const configured = (c: SyncConfig | null): c is SyncConfig =>
-  !!c && (c.kind === 'gacb' ? gacbConfigured(c) : (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
+  !!c && (c.kind === 'gacb' ? gacbConfigured(c) : !!c.server && (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
 
 // Checks the repo and the token and returns the connection to save. The errors say what is wrong.
 export async function connectWithToken(url: string, token: string, branch: string): Promise<SyncConfig> {
@@ -30,7 +30,7 @@ export async function connectWithToken(url: string, token: string, branch: strin
   const repo = address.pathname.replace(/\/+$/, '').replace(/\.git$/, '').replace(/^\//, '');
   const github = address.hostname === 'github.com' || address.hostname === 'www.github.com';
   const secret = token.trim() || decodeURIComponent(address.password || address.username);
-  return { token: secret, repo, server: github ? undefined : address.origin, branch: store.branch ?? info.defaultBranch };
+  return { token: secret, repo, server: github ? 'https://github.com' : address.origin, branch: store.branch ?? info.defaultBranch };
 }
 
 function freshToken(provider: ProviderId) {
@@ -44,11 +44,11 @@ function freshToken(provider: ProviderId) {
 const stores = new Map<string, Promise<Store>>();
 function storeFor(c: SyncConfig): Promise<Store> {
   if (c.kind === 'gacb') return gacbStoreFor(c, freshToken);
-  const key = `${c.server ?? ''}\n${c.repo}\n${c.branch}\n${c.token ?? ''}\n${c.provider ?? ''}`;
+  const key = `${c.server}\n${c.repo}\n${c.branch}\n${c.token ?? ''}\n${c.provider ?? ''}`;
   let s = stores.get(key);
   if (!s) {
     const token = c.provider ? freshToken(c.provider) : c.token;
-    const url = `${c.server ?? 'https://github.com'}/${c.repo}`;
+    const url = `${c.server}/${c.repo}`;
     s = storeFromUrl(url, { token, branch: c.branch || undefined, folder: BRAND.folder, ...local(url) });
     stores.set(key, s);
     s.catch(() => stores.delete(key));

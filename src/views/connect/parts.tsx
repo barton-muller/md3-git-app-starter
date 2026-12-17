@@ -27,7 +27,8 @@ export function useEvent(ref: RefObject<HTMLElement | null>, name: string, fn: (
 
 export function useChoose(_c: Connect) {
   const { setCfg } = useStore();
-  return (r: RepoChoice) => setCfg({ repo: r.full, branch: r.branch, provider: r.provider });
+  // Outside GitHub the repo id is its full address: keep the host, or sync would take the repo for a GitHub one.
+  return (r: RepoChoice) => setCfg({ repo: r.full, branch: r.branch, provider: r.provider, server: r.provider === 'github' ? 'https://github.com' : new URL(r.id).origin });
 }
 
 export function useSyncLine() {
