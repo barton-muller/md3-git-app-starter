@@ -24,6 +24,7 @@ test('theme picker changes the theme and is remembered', async ({ page }) => {
   await page.goto('/#/settings');
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-theme', 'forest');
+  await page.locator('m-select').first().waitFor(); // the theme attribute is set before the page is drawn
   // the select lives in shadow DOM; drive it through its element API
   await page.evaluate(() => {
     const s = document.querySelector('m-select') as any;

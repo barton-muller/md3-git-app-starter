@@ -39,8 +39,10 @@
     "src-tauri/gen/android/gradle.properties",
     "src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties",
     "src/gacb.ts",
+    "src/gacbEndpoint.ts",
+    "vendor/**",
     "src/views/gacb/**",
-    "scripts/check-gacb.mjs",
+    "tests/space.spec.ts",
     "scripts/check-starter.mjs"
   ],
   "watch": [
@@ -56,8 +58,7 @@
     "src/views/Settings.tsx",
     "src/icons.ts",
     "index.html",
-    ".gitignore",
-    "src/gacbKinds.ts"
+    ".gitignore"
   ],
   "packageJson": {
     "scripts": [
@@ -76,11 +77,12 @@
       "screenshots",
       "sync:starter",
       "rename",
-      "test:gacb",
+      "test:space",
       "check:starter"
     ],
     "dependencies": [
       "git-as-backend",
+      "git-as-backend-e2e",
       "mtrl",
       "react",
       "react-dom",

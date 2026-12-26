@@ -2,10 +2,10 @@ import { storeFromUrl, type Store } from 'git-as-backend/store';
 import type { SyncBase } from 'git-as-backend/merge';
 import { BRAND } from './brand';
 import { freshAccess, type ProviderId } from './auth';
-// gacb (Mode 2 sharing, see gacb.ts) is an optional add-on: everything it needs from this managed file is
-// this one import plus a handful of small `c.kind === 'gacb'` branches below. Removing it from an app built
-// on this starter: delete gacb.ts, views/gacb/, scripts/check-gacb.mjs, and these branches.
-import { gacbConfigured, gacbOnly, gacbStoreFor, type GacbConfig } from './gacb';
+// Shared spaces (gacb.ts) are an optional add-on. To remove them from an app: delete gacb.ts, gacbEndpoint.ts, views/gacb/,
+// tests/space.spec.ts, and the `kind === 'space'` branches here.
+import { spaceConfigured, vaultFor, type SpaceConfig } from './gacb';
+import * as storage from './storage';
 import type { State } from './model.ts';
 import { syncState as run, type SyncOutcome } from './syncCore.ts';
 
@@ -15,11 +15,10 @@ const local = (url: string) => (LOCAL && /^http:/.test(url) ? { allowInsecureLoc
 
 // provider is set when connected by sign-in; token is set for a pasted access token; server is the host's origin.
 export interface DirectConfig { kind?: undefined; repo: string; branch: string; token?: string; provider?: ProviderId; server: string }
-export type { GacbConfig, GacbShareRef } from './gacb';
-export type SyncConfig = DirectConfig | GacbConfig;
+export type SyncConfig = DirectConfig | SpaceConfig;
 
 export const configured = (c: SyncConfig | null): c is SyncConfig =>
-  !!c && (c.kind === 'gacb' ? gacbConfigured(c) : !!c.server && (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
+  !!c && (c.kind === 'space' ? spaceConfigured(c) : c.kind === undefined && !!c.server && (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
 
 // Checks the repo and the token and returns the connection to save. The errors say what is wrong.
 export async function connectWithToken(url: string, token: string, branch: string): Promise<SyncConfig> {
@@ -43,7 +42,7 @@ function freshToken(provider: ProviderId) {
 
 const stores = new Map<string, Promise<Store>>();
 function storeFor(c: SyncConfig): Promise<Store> {
-  if (c.kind === 'gacb') return gacbStoreFor(c, freshToken);
+  if (c.kind === 'space') return vaultFor(c, storage).then((v) => v.store);
   const key = `${c.server}\n${c.repo}\n${c.branch}\n${c.token ?? ''}\n${c.provider ?? ''}`;
   let s = stores.get(key);
   if (!s) {
@@ -57,4 +56,6 @@ function storeFor(c: SyncConfig): Promise<Store> {
 }
 
 export const syncNow = async (c: SyncConfig, local: State, base: SyncBase | null): Promise<SyncOutcome> =>
-  run(await storeFor(c), local, base, c.kind === 'gacb' ? gacbOnly(c) : undefined);
+  run(await storeFor(c), local, base, !canEdit(c));
+
+export const canEdit = (c: SyncConfig | null) => c?.kind !== 'space' || c.role !== 'reader';

@@ -17,10 +17,18 @@ The app's own identifier replaces the starter's inside copied files, so Android 
 ### What managed files expect from yours
 Managed code imports a few names from files you own. Keep them when you change them:
 - `src/model.ts`: `State`, `DATA_README`, `toFiles`, `fromFiles`, `isDataPath`, `mergeFile`, `mergeState`.
-- `src/store.tsx`: `useStore()` with `cfg`, `setCfg`, `auth`, `refreshAuth`, `status`, `sync`, `lastSynced`, `message`.
+- `src/store.tsx`: `useStore()` with `cfg`, `setCfg`, `auth`, `refreshAuth`, `status`, `sync`, `lastSynced`, `message`, `canEdit`, `enterSpace`, `leaveSpace`.
 - `src/brand.ts`: `BRAND` with `name`, `short`, `tagline`, `storage`, `folder`, `repo`, `theme`, `auth`.
 - `src/icons.ts`: `icon(name)`.
-- `src/gacbKinds.ts`: `GACB_KINDS`, one entry per kind in `model.ts` (label, tick field, record fields), used by the share dialog.
+
+### Moving to 0.4.0 (shared spaces)
+0.4.0 replaces share links per kind of record by encrypted shared spaces ([ARCHITECTURE.md](ARCHITECTURE.md)). Old links stop working in the new app: end them first, with *Revoke* in the old version. By hand, in files your app owns:
+- `src/store.tsx`: take over `canEdit`, `enterSpace`, `leaveSpace` and the two checks in `sync` that drop a result when the data was switched.
+- `src/App.tsx`: `JoinSpaceDialog` and `readJoin` from `./views/gacb/Space` instead of the names from `ShareSteps`.
+- `src/views/Settings.tsx`: `ShareCard` from `./gacb/Space`, and `cfg?.kind !== 'space'`.
+- Your views: replace what looked at `cfg.shares` by `canEdit` from `useStore()`.
+- `vite.config.ts` is managed unless you ignored it: it now also allows the relay's address.
+- Delete `src/gacbKinds.ts`, `src/views/gacb/ShareSteps.tsx` and `scripts/check-gacb.mjs`. The sync does not delete files.
 
 ## How updates arrive
 
