@@ -15,8 +15,19 @@ export const readSpaceJoin = () => readSpaceLink(location.href);
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const peopleKey = (c: OwnerSpace) => `space-people:${c.session.vault}`;
 
-const NEW_REPO = 'https://github.com/new?visibility=private';
-const NEW_TOKEN = 'https://github.com/settings/personal-access-tokens/new?contents=write';
+// How to make a token for one repo, for the host in the repo address
+const gitlabToken = (o: string) => ({
+  href: `${o}/-/user_settings/personal_access_tokens`,
+  how: 'Choose Fine-grained token and select only that project. Permissions: Project read, Branch read and create, Commit create, Repository read. Under User: Personal Access Token read, so this app can check what it reaches.',
+});
+const forgejoToken = (o: string) => ({ href: `${o}/user/settings/applications`, how: 'Under Repository access choose "Specific repositories" and pick that one repo. Permission: repository, read and write.' });
+const TOKENS: Record<string, { href?: string; how: string }> = {
+  'github.com': { href: 'https://github.com/settings/personal-access-tokens/new?contents=write', how: 'Under Repository access choose "Only select repositories" and pick that one repo. Permission: Contents, read and write.' },
+  'gitlab.com': gitlabToken('https://gitlab.com'),
+  'codeberg.org': forgejoToken('https://codeberg.org'),
+};
+const OTHER_HOST = { href: undefined, how: 'It must reach only that repo, with permission to read and write files.' };
+const tokenHelp = (repo: string) => { try { return TOKENS[new URL(repo.trim()).hostname] ?? OTHER_HOST; } catch { return TOKENS['github.com']; } };
 const Out = ({ href, children }: { href: string; children: string }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 
 function Copy({ label, value, share }: { label: string; value: string; share?: boolean }) {
@@ -43,7 +54,7 @@ export function SpaceCard() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <p className="line">For private data. A separate repo, encrypted on your devices: neither GitHub nor the relay between you can read it. People can read, or read and change everything.</p>
+      <p className="line">For private data. A separate repo, encrypted on your devices: neither the git host nor the relay between you can read it. People can read, or read and change everything.</p>
       <m-button variant="outlined" icon={icon('add')} onClick={() => setOpen(true)}>Set up a shared space</m-button>
       {open && <OwnSpaceDialog onClose={() => setOpen(false)} />}
     </>
@@ -56,6 +67,7 @@ function OwnSpaceDialog({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState({ repo: '', token: '', code: '' });
   const [copy, setCopy] = useState(false);
   const field = (k: keyof typeof f) => ({ value: f[k], onInput: (e: any) => setF((x) => ({ ...x, [k]: e.target.value })) });
+  const help = tokenHelp(f.repo) ?? OTHER_HOST;
   const go = () => run(async () => enterSpace(await ownSpace(f.repo, f.token, f.code, storage), copy && !f.code.trim()));
   return (
     <Dialog open title="Set up a shared space" onClose={onClose}
@@ -63,11 +75,11 @@ function OwnSpaceDialog({ onClose }: { onClose: () => void }) {
         <m-button variant="text" onClick={onClose}>Cancel</m-button>
         <m-button variant="filled" disabled={busy || !f.repo.trim() || !f.token.trim() || undefined} onClick={() => void go()}>{busy ? 'Checking...' : f.code.trim() ? 'Open' : 'Create'}</m-button>
       </>}>
-      <p className="line">1. <Out href={NEW_REPO}>Make a new private repo</Out> only for this space. Tick "Add README".</p>
+      <p className="line">1. Make a new private repo only for this space, with a README, on <Out href="https://github.com/new?visibility=private">GitHub</Out>, <Out href="https://gitlab.com/projects/new">GitLab</Out>, <Out href="https://codeberg.org/repo/create">Codeberg</Out> or your own server.</p>
       <m-textfield label="Repo address" variant="outlined" placeholder="https://github.com/you/shared" {...field('repo')} />
-      <p className="line">2. <Out href={NEW_TOKEN}>Make a fine-grained token</Out>. Under Repository access choose "Only select repositories" and pick that one repo. Give it Contents: read and write.</p>
-      <m-textfield label="Token" variant="outlined" type="password" placeholder="github_pat_..." {...field('token')} />
-      <p className="line sub">The relay gets this token. When it expires, everyone you invited loses access until you invite them again.</p>
+      <p className="line">2. {help.href ? <Out href={help.href}>Make a token for only that repo</Out> : 'Make a token for only that repo'}. {help.how}</p>
+      <m-textfield label="Token" variant="outlined" type="password" {...field('token')} />
+      <p className="line sub">The relay gets this token. A token that reaches more is refused where the host tells us, so choose with care. When it expires, everyone you invited loses access until you invite them again.</p>
       <p className="line">Opening a space you already made? Then also enter its recovery code.</p>
       <m-textfield label="Recovery code" variant="outlined" {...field('code')} />
       {!f.code.trim() && <m-checkbox checked={copy} onChange={(e: any) => setCopy(!!e.target.checked)}>Start with a copy of the data on this device</m-checkbox>}

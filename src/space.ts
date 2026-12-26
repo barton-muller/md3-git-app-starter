@@ -1,6 +1,6 @@
-// Shared spaces: a group's data in a private GitHub repo of its own, end-to-end encrypted (git-as-backend-e2e). People without a
-// GitHub account reach it through git-as-backend-central (gacb), which moves ciphertext and holds a token for that repo only.
-// Plain sharing with finer permissions, for data that is no secret, is in gacb.ts. Here there is one way, on purpose: a fine-grained token for one repo, and random codes sent apart from the link.
+// Shared spaces: a group's data in a private repo of its own, end-to-end encrypted (git-as-backend-e2e). People without a
+// account on the git host reach it through git-as-backend-central (gacb), which moves ciphertext and holds a token for that repo only.
+// Plain sharing with finer permissions, for data that is no secret, is in gacb.ts. Here there is one way, on purpose: a token for one repo, and random codes sent apart from the link.
 import { createVault, gabcStore, checkToken, invitePerson, openVault, parseShareLink, removePerson, shareLink, type Anchor, type Session, type ShareRef, type Vault } from 'git-as-backend-e2e';
 import { storeFromUrl, type Store } from 'git-as-backend/store';
 import { BRAND } from './brand.ts';
@@ -12,7 +12,7 @@ interface SpaceBase {
   role: SpaceRole;
   session: Session; // keys that cannot be exported: this only works because the config is kept in IndexedDB
 }
-// The owner's device goes straight to GitHub. recoveryCode is here only until the owner says it is saved.
+// The owner's device goes straight to the git host. recoveryCode is here only until the owner says it is saved.
 export interface OwnerSpace extends SpaceBase { repoUrl: string; token: string; recoveryCode?: string; share?: undefined }
 export interface JoinedSpace extends SpaceBase { share: ShareRef; repoUrl?: undefined; token?: undefined }
 export type SpaceConfig = OwnerSpace | JoinedSpace;

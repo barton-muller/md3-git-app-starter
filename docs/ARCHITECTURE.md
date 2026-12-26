@@ -74,12 +74,12 @@ Inside the Tauri shell the window is not a page the host can redirect to. So the
 | | Share a list | Encrypted shared space |
 |---|---|---|
 | For | A cleaning rota, a shopping list | Money, health, anything private |
-| Data | Lists in your own repo | A private GitHub repo of its own |
+| Data | Lists in your own repo | A private repo of its own |
 | People may | Per kind: tick off, add, delete | Read, or read and change everything |
 | They need | The link, and a sign-in or a name | The link and a code |
-| Relay is given | Your sign-in token | A fine-grained token for that one repo |
+| Relay is given | Your sign-in token | A token for that one repo |
 | Relay can read the data | Yes, it checks each change | No |
-| Hosts | GitHub, GitLab, Codeberg | GitHub |
+| Hosts | GitHub, GitLab, Codeberg | The same, and your own GitLab, Forgejo or Gitea |
 
 ### Share a list (gacb)
 
@@ -87,11 +87,11 @@ Inside the Tauri shell the window is not a page the host can redirect to. So the
 
 ### Encrypted shared spaces
 
-A shared space is a second set of data, for a group, in a private GitHub repo of its own. It is end-to-end encrypted with [git-as-backend-e2e](https://github.com/barton-muller/git-as-backend/tree/main/packages/e2e). People need no GitHub account: they reach it through [git-as-backend-central](https://github.com/barton-muller/git-as-backend-central), which moves ciphertext. The people are trusted, the relay is not.
+A shared space is a second set of data, for a group, in a private repo of its own. It is end-to-end encrypted with [git-as-backend-e2e](https://github.com/barton-muller/git-as-backend/tree/main/packages/e2e). People need no account on the git host: they reach it through [git-as-backend-central](https://github.com/barton-muller/git-as-backend-central), which moves ciphertext. The people are trusted, the relay is not.
 
 There is one way to set it up, on purpose:
 
-- **The owner pastes a fine-grained GitHub token for only that repo.** It is checked on the device before the relay gets it (`checkToken`): sign-in tokens, classic tokens, public repos and tokens that reach another private repo are refused. The sign-in token is never used for a space.
+- **The owner pastes a token for only that repo.** It is checked on the device before the relay gets it (`checkToken`). Repos that are not private and tokens that the host shows to reach more are refused. What the host does not tell counts as fine; the package's README says how exact that is per host. The sign-in token is never used for a space.
 - **Each person gets a link and a random code of their own.** The link reaches ciphertext, the code opens it. The app shows them apart and asks to send them by different routes. Nobody can choose a passphrase.
 - **People can read, or read and change everything.** Finer permissions would need the relay to read the data.
 - **Removing someone** ends their link and encrypts everything with a new key. They keep what they have seen.
