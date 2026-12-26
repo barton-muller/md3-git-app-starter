@@ -87,7 +87,7 @@ Inside the Tauri shell the window is not a page the host can redirect to. So the
 
 ### Encrypted shared spaces
 
-A shared space is a second set of data, for a group, in a private repo of its own. It is end-to-end encrypted with [git-as-backend-e2e](https://github.com/barton-muller/git-as-backend/tree/main/packages/e2e). People need no account on the git host: they reach it through [git-as-backend-central](https://github.com/barton-muller/git-as-backend-central), which moves ciphertext. The people are trusted, the relay is not.
+A shared space is a second set of data, for a group, in a private repo of its own. It is end-to-end encrypted with [git-as-backend-e2e](https://github.com/barton-muller/git-as-backend-e2e). People need no account on the git host: they reach it through [git-as-backend-central](https://github.com/barton-muller/git-as-backend-central), which moves ciphertext. The people are trusted, the relay is not.
 
 There is one way to set it up, on purpose:
 
@@ -98,7 +98,7 @@ There is one way to set it up, on purpose:
 
 On the device: the space replaces what the app shows, and the person's own data is put aside (`personal` in storage) until they leave. The two are never merged, unless the owner chooses to start with a copy. The keys are in IndexedDB and cannot be exported. The recovery code is stored until the owner confirms that it is saved. The list of people is in the space, readable by the owner only.
 
-Files: `src/space.ts`, `src/gacbEndpoint.ts` (the relay's address, also in the Content Security Policy; `VITE_GACB_ENDPOINT` changes it), `src/views/space/`. The relay must list the app's origin in `ALLOWED_ORIGINS`. `git-as-backend-e2e` is not on npm yet, so it is a tarball in `vendor/`. `npm run test:space` runs a plain link, and an owner, a writer and a reader through the built app against the real relay code and a fake GitHub (needs `git-as-backend-central`, with its dependencies, next to this repo; skipped otherwise).
+Files: `src/space.ts`, `src/gacbEndpoint.ts` (the relay's address, also in the Content Security Policy; `VITE_GACB_ENDPOINT` changes it), `src/views/space/`. The relay must list the app's origin in `ALLOWED_ORIGINS`. `git-as-backend-e2e` is installed from its GitHub repo, pinned to a commit. `npm run test:space` runs a plain link, and an owner, a writer and a reader through the built app against the real relay code and a fake GitHub (needs `git-as-backend-central`, with its dependencies, next to this repo; skipped otherwise).
 
 ## UI
 

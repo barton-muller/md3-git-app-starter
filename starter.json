@@ -41,7 +41,6 @@
     "src/gacb.ts",
     "src/space.ts",
     "src/gacbEndpoint.ts",
-    "vendor/**",
     "src/views/gacb/**",
     "src/views/space/**",
     "scripts/check-gacb.mjs",
