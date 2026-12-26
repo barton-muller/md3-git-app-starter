@@ -174,29 +174,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (configured(c)) void sync();
   }, [sync]);
 
-  const swapState = useCallback((next: State) => {
+  const swap = useCallback((c: SyncConfig | null, next: State) => {
+    clearTimeout(timer.current);
     undoRef.current = []; redoRef.current = []; sizes(); // undo must not carry a record from one place into the other
     commit(next);
-  }, [commit]);
+    setCfg(c);
+  }, [commit, setCfg]);
 
-  // For share links and spaces alike. Shared data replaces what the device shows; the person's own data is put aside and comes back when they leave. The two are
-  // never merged, unless the owner asks to start the space with a copy.
+  // For share links and encrypted spaces. Shared data replaces what the device shows; the person's own data is put aside and comes
+  // back when they leave. The two are never merged, unless the owner asks to start a space with a copy.
   const enterSpace = useCallback(async (c: SyncConfig, copy = false) => {
     if (!cfgRef.current?.kind) await set('personal', { cfg: cfgRef.current, state: stateRef.current });
-    clearTimeout(timer.current);
-    cfgRef.current = c; // from here on a running sync drops its result
-    swapState(copy ? stateRef.current : emptyState());
-    setCfg(c);
-  }, [setCfg, swapState]);
+    swap(c, copy ? stateRef.current : emptyState());
+  }, [swap]);
   const leaveSpace = useCallback(async () => {
     const own = await get<{ cfg: SyncConfig | null; state: State }>('personal');
     const kept = cfgRef.current?.kind === 'gacb' ? stateRef.current : emptyState(); // a list joined before 0.4.0 put nothing aside
-    clearTimeout(timer.current);
-    cfgRef.current = own?.cfg ?? null;
-    swapState(own?.state ?? kept);
-    setCfg(own?.cfg ?? null);
+    swap(own?.cfg ?? null, own?.state ?? kept);
     await del('personal');
-  }, [setCfg, swapState]);
+  }, [swap]);
 
   const refreshAuth = useCallback(async () => { setAuth(await loadAuth().catch(() => null)); }, []);
 

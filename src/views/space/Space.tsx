@@ -1,43 +1,32 @@
 // Shared spaces in Settings (see space.ts). SpaceCard starts one, SpaceSteps is what Settings shows while the device is in one,
-// JoinSpaceDialog is what opens from a link. Codes are only ever shown or typed here, never put in a link.
+// JoinSpaceDialog is what opens from a link.
 import { useEffect, useRef, useState } from 'react';
 import './space.css';
 import { Dialog } from '../../Dialog';
-import { invite, joinSpace, ownSpace, readSpaceLink, removeFromSpace, spaceLink, type OwnerSpace, type Person, type SpaceConfig } from '../../space';
+import { invite, joinSpace, ownSpace, people, readSpaceLink, removeFromSpace, type JoinedSpace, type OwnerSpace, type Person, type ShareRef, type SpaceConfig } from '../../space';
 import { icon } from '../../icons';
-import * as storage from '../../storage';
 import { useStore } from '../../store';
 import { Step } from '../connect/ConnectSteps';
 import { SyncButton, useSyncLine } from '../connect/parts';
 
-type ShareRef = NonNullable<ReturnType<typeof readSpaceLink>>;
 export const readSpaceJoin = () => readSpaceLink(location.href);
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const peopleKey = (c: OwnerSpace) => `space-people:${c.session.vault}`;
 
 // How to make a token for one repo, for the host in the repo address
-const gitlabToken = (o: string) => ({
-  href: `${o}/-/user_settings/personal_access_tokens`,
-  how: 'Choose Fine-grained token and select only that project. Permissions: Project read, Branch read and create, Commit create, Repository read. Under User: Personal Access Token read, so this app can check what it reaches.',
-});
-const forgejoToken = (o: string) => ({ href: `${o}/user/settings/applications`, how: 'Under Repository access choose "Specific repositories" and pick that one repo. Permission: repository, read and write.' });
-const TOKENS: Record<string, { href?: string; how: string }> = {
+const TOKENS: Record<string, { href: string; how: string }> = {
   'github.com': { href: 'https://github.com/settings/personal-access-tokens/new?contents=write', how: 'Under Repository access choose "Only select repositories" and pick that one repo. Permission: Contents, read and write.' },
-  'gitlab.com': gitlabToken('https://gitlab.com'),
-  'codeberg.org': forgejoToken('https://codeberg.org'),
+  'gitlab.com': { href: 'https://gitlab.com/-/user_settings/personal_access_tokens', how: 'Choose Fine-grained token and select only that project. Permissions: Project read, Branch read and create, Commit create, Repository read. Under User: Personal Access Token read, so this app can check what it reaches.' },
+  'codeberg.org': { href: 'https://codeberg.org/user/settings/applications', how: 'Under Repository access choose "Specific repositories" and pick that one repo. Permission: repository, read and write.' },
 };
-const OTHER_HOST = { href: undefined, how: 'It must reach only that repo, with permission to read and write files.' };
-const tokenHelp = (repo: string) => { try { return TOKENS[new URL(repo.trim()).hostname] ?? OTHER_HOST; } catch { return TOKENS['github.com']; } };
+const tokenHelp = (repo: string) => { try { return TOKENS[new URL(repo).hostname]; } catch { return TOKENS['github.com']; } };
 const Out = ({ href, children }: { href: string; children: string }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 
-function Copy({ label, value, share }: { label: string; value: string; share?: boolean }) {
+function Copy({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => { try { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* not allowed: the text can be selected */ } };
   return (
     <div className="copyrow">
       <code aria-label={label}>{value}</code>
       <m-icon-button aria-label={`Copy ${label.toLowerCase()}`} icon={icon(copied ? 'check' : 'content_copy')} onClick={() => void copy()} />
-      {share && typeof navigator.share === 'function' && <m-icon-button aria-label={`Send ${label.toLowerCase()}`} icon={icon('share')} onClick={() => void navigator.share({ url: value }).catch(() => {})} />}
     </div>
   );
 }
@@ -53,7 +42,7 @@ function Failure({ text }: { text: string }) {
 function useAction() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const run = async (f: () => Promise<void>) => { setBusy(true); setErr(''); try { await f(); } catch (e) { setErr(message(e)); } setBusy(false); };
+  const run = async (f: () => Promise<void>) => { setBusy(true); setErr(''); try { await f(); } catch (e: any) { setErr(e.message); } setBusy(false); };
   return { busy, err, run };
 }
 
@@ -73,23 +62,23 @@ function OwnSpaceDialog({ onClose }: { onClose: () => void }) {
   const { busy, err, run } = useAction();
   const [f, setF] = useState({ repo: '', token: '', code: '' });
   const [copy, setCopy] = useState(false);
-  const field = (k: keyof typeof f) => ({ value: f[k], onInput: (e: any) => setF((x) => ({ ...x, [k]: e.target.value })) });
-  const help = tokenHelp(f.repo) ?? OTHER_HOST;
-  const go = () => run(async () => enterSpace(await ownSpace(f.repo, f.token, f.code, storage), copy && !f.code.trim()));
+  const field = (k: keyof typeof f) => ({ value: f[k], onInput: (e: any) => setF((x) => ({ ...x, [k]: e.target.value.trim() })) });
+  const help = tokenHelp(f.repo);
+  const go = () => run(async () => enterSpace(await ownSpace({ repoUrl: f.repo, token: f.token }, f.code), copy && !f.code));
   return (
     <Dialog open title="Set up a shared space" onClose={onClose}
       actions={<>
         <m-button variant="text" onClick={onClose}>Cancel</m-button>
-        <m-button variant="filled" disabled={busy || !f.repo.trim() || !f.token.trim() || undefined} onClick={() => void go()}>{busy ? 'Checking...' : f.code.trim() ? 'Open' : 'Create'}</m-button>
+        <m-button variant="filled" disabled={busy || !f.repo || !f.token || undefined} onClick={() => void go()}>{busy ? 'Checking...' : f.code ? 'Open' : 'Create'}</m-button>
       </>}>
       <p className="line">1. Make a new private repo only for this space, with a README, on <Out href="https://github.com/new?visibility=private">GitHub</Out>, <Out href="https://gitlab.com/projects/new">GitLab</Out>, <Out href="https://codeberg.org/repo/create">Codeberg</Out> or your own server.</p>
       <m-textfield label="Repo address" variant="outlined" placeholder="https://github.com/you/shared" {...field('repo')} />
-      <p className="line">2. {help.href ? <Out href={help.href}>Make a token for only that repo</Out> : 'Make a token for only that repo'}. {help.how}</p>
+      <p className="line">2. {help ? <Out href={help.href}>Make a token for only that repo</Out> : 'Make a token for only that repo'}. {help?.how ?? 'It needs permission to read and write files.'}</p>
       <m-textfield label="Token" variant="outlined" type="password" {...field('token')} />
       <p className="line sub">The relay gets this token. If it reaches more repos, we cannot always tell. When it expires, everyone you invited loses access until you invite them again.</p>
       <p className="line">Opening a space you already made? Then also enter its recovery code.</p>
       <m-textfield label="Recovery code" variant="outlined" {...field('code')} />
-      {!f.code.trim() && <m-checkbox checked={copy} onChange={(e: any) => setCopy(!!e.target.checked)}>Start with a copy of the data on this device</m-checkbox>}
+      {!f.code && <m-checkbox checked={copy} onChange={(e: any) => setCopy(!!e.target.checked)}>Start with a copy of the data on this device</m-checkbox>}
       <Failure text={err} />
     </Dialog>
   );
@@ -99,7 +88,7 @@ export function SpaceSteps({ cfg }: { cfg: SpaceConfig }) {
   const { leaveSpace, setCfg } = useStore();
   const line = useSyncLine();
   const [leaving, setLeaving] = useState(false);
-  const owner = cfg.share ? null : cfg;
+  const owner = cfg.role === 'owner' ? cfg : null;
   const what = { owner: 'You own this space.', writer: 'You can read and change everything in this space.', reader: 'You can read this space, not change it.' }[cfg.role];
   let n = 1;
   return (
@@ -126,43 +115,38 @@ export function SpaceSteps({ cfg }: { cfg: SpaceConfig }) {
 }
 
 function People({ cfg }: { cfg: OwnerSpace }) {
-  const [people, setPeople] = useState<Person[]>([]);
+  const [list, setList] = useState<Person[]>([]);
   const [adding, setAdding] = useState(false);
   const { busy, err, run } = useAction();
-  useEffect(() => { void storage.get<Person[]>(peopleKey(cfg)).then((v) => setPeople(v ?? [])); }, [cfg.session.vault]);
-  const save = async (next: Person[]) => { setPeople(next); await storage.set(peopleKey(cfg), next); };
+  const load = () => run(async () => setList(await people(cfg)));
+  const remove = (p: Person) => run(async () => { await removeFromSpace(cfg, p); setList(await people(cfg)); });
+  useEffect(() => { void load(); }, []);
   return (
     <>
       <p className="line">Everyone gets a link and a code of their own, so you can remove one person. They keep what they have already seen.</p>
-      {people.length > 0 && (
+      {list.length > 0 && (
         <div className="people">
-          {people.map((p) => (
-            <div className="person" key={p.member}>
-              <span className="item-text"><span className="item-name">{p.name}</span><span className="item-note">{p.role === 'reader' ? 'Can read' : 'Can read and change'}</span></span>
-              <m-icon-button aria-label={`Remove ${p.name}`} icon={icon('delete')} disabled={busy || undefined}
-                onClick={() => void run(async () => { await removeFromSpace(cfg, p, storage); await save(people.filter((x) => x !== p)); })} />
+          {list.map((p) => (
+            <div className="person" key={p.id}>
+              <span className="item-text"><span className="item-name">{p.info.name}</span><span className="item-note">{p.role === 'reader' ? 'Can read' : 'Can read and change'}</span></span>
+              <m-icon-button aria-label={`Remove ${p.info.name}`} icon={icon('delete')} disabled={busy || undefined} onClick={() => void remove(p)} />
             </div>
           ))}
         </div>
       )}
-      {busy && <p className="line sub">Removing, and encrypting everything with a new key...</p>}
       <Failure text={err} />
       <m-button variant="outlined" icon={icon('add')} onClick={() => setAdding(true)}>Invite</m-button>
-      {adding && <InviteDialog cfg={cfg} onClose={() => setAdding(false)} onAdded={(p) => save([...people, p])} />}
+      {adding && <InviteDialog cfg={cfg} onClose={() => { setAdding(false); void load(); }} />}
     </>
   );
 }
 
-function InviteDialog({ cfg, onClose, onAdded }: { cfg: OwnerSpace; onClose: () => void; onAdded: (p: Person) => Promise<void> }) {
+function InviteDialog({ cfg, onClose }: { cfg: OwnerSpace; onClose: () => void }) {
   const [name, setName] = useState('');
-  const [role, setRole] = useState<Person['role']>('writer');
+  const [role, setRole] = useState<JoinedSpace['role']>('writer');
   const [made, setMade] = useState<{ link: string; code: string } | null>(null);
   const { busy, err, run } = useAction();
-  const go = () => run(async () => {
-    const { person, code } = await invite(cfg, name.trim(), role, storage);
-    await onAdded(person);
-    setMade({ link: spaceLink(person.share), code });
-  });
+  const go = () => run(async () => setMade(await invite(cfg, name.trim(), role)));
   return (
     <Dialog open title={made ? `Send this to ${name.trim()}` : 'Invite someone'} onClose={onClose}
       actions={made ? <m-button variant="filled" onClick={onClose}>Done</m-button> : <>
@@ -171,7 +155,7 @@ function InviteDialog({ cfg, onClose, onAdded }: { cfg: OwnerSpace; onClose: () 
       </>}>
       {made ? <>
         <p className="line">Send the link one way and the code another, for example the link by mail and the code in Signal. Together they open the space. The code is not shown again.</p>
-        <p className="line sub">Link</p><Copy label="Link" value={made.link} share />
+        <p className="line sub">Link</p><Copy label="Link" value={made.link} />
         <p className="line sub">Code</p><Copy label="Code" value={made.code} />
       </> : <>
         <m-textfield label="Name" variant="outlined" value={name} onInput={(e: any) => setName(e.target.value)} />
@@ -189,7 +173,7 @@ export function JoinSpaceDialog({ share, onClose }: { share: ShareRef; onClose: 
   const { cfg, enterSpace } = useStore();
   const [code, setCode] = useState('');
   const { busy, err, run } = useAction();
-  const go = () => run(async () => { await enterSpace(await joinSpace(share, code, storage)); onClose(); });
+  const go = () => run(async () => { await enterSpace(await joinSpace(share, code)); onClose(); });
   if (cfg?.kind === 'space' && !busy) return (
     <Dialog open title="You are in a shared space" onClose={onClose} actions={<m-button variant="filled" onClick={onClose}>Close</m-button>}>
       <p className="line">This device can be in one space at a time. Leave the current one in Settings, then open the link again.</p>

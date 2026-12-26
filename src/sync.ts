@@ -5,8 +5,7 @@ import { freshAccess, type ProviderId } from './auth';
 // Two optional add-ons for sharing, each a few `kind` branches here. Plain share links with permissions (kind 'gacb'): gacb.ts,
 // gacbKinds.ts, views/gacb/, scripts/check-gacb.mjs. Encrypted shared spaces (kind 'space'): space.ts, views/space/, tests/space.spec.ts.
 import { gacbConfigured, gacbOnly, gacbStoreFor, type GacbConfig } from './gacb';
-import { spaceConfigured, vaultFor, type SpaceConfig } from './space';
-import * as storage from './storage';
+import { vaultFor, type SpaceConfig } from './space';
 import type { Kind, State } from './model.ts';
 import { syncState as run, type SyncOutcome } from './syncCore.ts';
 
@@ -20,7 +19,7 @@ export type { GacbConfig, GacbShareRef } from './gacb';
 export type SyncConfig = DirectConfig | GacbConfig | SpaceConfig;
 
 export const configured = (c: SyncConfig | null): c is SyncConfig =>
-  !!c && (c.kind === 'space' ? spaceConfigured(c) : c.kind === 'gacb' ? gacbConfigured(c) : !!c.server && (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
+  !!c && (c.kind === 'space' ? true : c.kind === 'gacb' ? gacbConfigured(c) : !!c.server && (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
 
 // Checks the repo and the token and returns the connection to save. The errors say what is wrong.
 export async function connectWithToken(url: string, token: string, branch: string): Promise<SyncConfig> {
@@ -44,7 +43,7 @@ function freshToken(provider: ProviderId) {
 
 const stores = new Map<string, Promise<Store>>();
 function storeFor(c: SyncConfig): Promise<Store> {
-  if (c.kind === 'space') return vaultFor(c, storage).then((v) => v.store);
+  if (c.kind === 'space') return vaultFor(c).then((v) => v.store);
   if (c.kind === 'gacb') return gacbStoreFor(c, freshToken);
   const key = `${c.server}\n${c.repo}\n${c.branch}\n${c.token ?? ''}\n${c.provider ?? ''}`;
   let s = stores.get(key);

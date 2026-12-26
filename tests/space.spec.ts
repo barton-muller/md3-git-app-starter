@@ -53,8 +53,6 @@ async function world(browser: Browser, baseURL: string) {
   return { server, relayed, device, plainLink };
 }
 
-// SHOTS=<folder> keeps pictures of the dialogs.
-const shot = async (page: Page, name: string) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${page.viewportSize()!.width}.png` }); };
 const shownCode = (page: Page) => page.locator('code[aria-label="Recovery code"]'); // the field in the dialog has the same label
 const settings = (page: Page) => page.goto('/#/settings');
 async function addTask(page: Page, text: string) {
@@ -83,7 +81,6 @@ async function invite(page: Page, name: string, readOnly = false) {
   await page.getByRole('button', { name: 'Make link' }).click();
   const link = await page.getByLabel('Link', { exact: true }).innerText();
   const code = await page.getByLabel('Code', { exact: true }).innerText();
-  await shot(page, 'invite');
   await page.getByRole('button', { name: 'Done' }).click();
   return { hash: new URL(link).hash, link, code };
 }
@@ -134,7 +131,6 @@ test('set up, invite, work together, read only, remove, leave', async ({ browser
   await expect(owner.getByText('sam diary')).toHaveCount(0);
 
   await settings(owner);
-  await shot(owner, 'space');
   const kimPage = await device(kim.hash);
   await join_(kimPage, kim.code);
   await expect(kimPage.getByText('from sam')).toBeVisible();
@@ -172,6 +168,7 @@ test('set up, invite, work together, read only, remove, leave', async ({ browser
   await second.getByRole('textbox', { name: 'Token' }).fill(TOKEN);
   await second.getByRole('textbox', { name: /Recovery code/ }).fill(recovery);
   await second.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(second.getByRole('button', { name: 'Remove Kim' })).toBeVisible();
   await second.goto('/#/tasks');
   await expect(second.getByText('shared rent')).toBeVisible();
 });
@@ -187,7 +184,6 @@ test('a sign-in or classic token is refused', async ({ browser, baseURL }) => {
   await expect(page.getByRole('alert')).toContainText('not a fine-grained token');
   await expect(page.getByRole('alert')).toBeInViewport();
   expect(relayed).toEqual([]);
-  await shot(page, 'setup');
 });
 
 test('a plain share link: only what was allowed, own data stays out, and never from inside a space', async ({ browser, baseURL }) => {
