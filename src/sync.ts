@@ -2,11 +2,11 @@ import { storeFromUrl, type Store } from 'git-as-backend/store';
 import type { SyncBase } from 'git-as-backend/merge';
 import { BRAND } from './brand';
 import { freshAccess, type ProviderId } from './auth';
-// gacb (Mode 2 sharing, see gacb.ts) is an optional add-on: everything it needs from this managed file is
-// this one import plus a handful of small `c.kind === 'gacb'` branches below. Removing it from an app built
-// on this starter: delete gacb.ts, views/gacb/, scripts/check-gacb.mjs, and these branches.
+// Two optional add-ons for sharing, each a few `kind` branches here. Plain share links with permissions (kind 'gacb'): gacb.ts,
+// gacbKinds.ts, views/gacb/, scripts/check-gacb.mjs. Encrypted shared spaces (kind 'space'): space.ts, views/space/, tests/space.spec.ts.
 import { gacbConfigured, gacbOnly, gacbStoreFor, type GacbConfig } from './gacb';
-import type { State } from './model.ts';
+import { vaultFor, type SpaceConfig } from './space';
+import type { Kind, State } from './model.ts';
 import { syncState as run, type SyncOutcome } from './syncCore.ts';
 
 // Test builds only (VITE_ALLOW_LOCAL_HOST=1, see playwright.host.config.ts): allow a local http Gitea/Forgejo. Never set in production.
@@ -16,10 +16,10 @@ const local = (url: string) => (LOCAL && /^http:/.test(url) ? { allowInsecureLoc
 // provider is set when connected by sign-in; token is set for a pasted access token; server is the host's origin.
 export interface DirectConfig { kind?: undefined; repo: string; branch: string; token?: string; provider?: ProviderId; server: string }
 export type { GacbConfig, GacbShareRef } from './gacb';
-export type SyncConfig = DirectConfig | GacbConfig;
+export type SyncConfig = DirectConfig | GacbConfig | SpaceConfig;
 
 export const configured = (c: SyncConfig | null): c is SyncConfig =>
-  !!c && (c.kind === 'gacb' ? gacbConfigured(c) : !!c.server && (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
+  !!c && (c.kind === 'space' ? true : c.kind === 'gacb' ? gacbConfigured(c) : !!c.server && (!!c.token || !!c.provider) && /^[^/\s]+(\/[^/\s]+)+$/.test(c.repo));
 
 // Checks the repo and the token and returns the connection to save. The errors say what is wrong.
 export async function connectWithToken(url: string, token: string, branch: string): Promise<SyncConfig> {
@@ -43,6 +43,7 @@ function freshToken(provider: ProviderId) {
 
 const stores = new Map<string, Promise<Store>>();
 function storeFor(c: SyncConfig): Promise<Store> {
+  if (c.kind === 'space') return vaultFor(c).then((v) => v.store);
   if (c.kind === 'gacb') return gacbStoreFor(c, freshToken);
   const key = `${c.server}\n${c.repo}\n${c.branch}\n${c.token ?? ''}\n${c.provider ?? ''}`;
   let s = stores.get(key);
@@ -57,4 +58,16 @@ function storeFor(c: SyncConfig): Promise<Store> {
 }
 
 export const syncNow = async (c: SyncConfig, local: State, base: SyncBase | null): Promise<SyncOutcome> =>
-  run(await storeFor(c), local, base, c.kind === 'gacb' ? gacbOnly(c) : undefined);
+  run(await storeFor(c), local, base, c.kind === 'gacb' ? gacbOnly(c) : undefined, c.kind === 'space' && c.role === 'reader');
+
+export interface Allowed { create: boolean; edit: boolean; delete: boolean; tick: boolean }
+// What this person may do with one kind, for the views to hide the rest: a change that is not allowed fails at the next sync.
+// A plain share link never allows editing a record, see gacb.ts.
+export function allowed(c: SyncConfig | null, kind: Kind): Allowed {
+  if (c?.kind === 'gacb') {
+    const g = c.shares.find((s) => s.grant.kind === kind)?.grant;
+    return { create: !!g?.create, edit: false, delete: !!g?.delete, tick: !!g?.tick };
+  }
+  const all = c?.kind !== 'space' || c.role !== 'reader';
+  return { create: all, edit: all, delete: all, tick: all };
+}

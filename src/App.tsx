@@ -10,21 +10,24 @@ import { Inbox } from './views/Inbox';
 import { Items } from './views/Items';
 import { Settings } from './views/Settings';
 import { Tasks } from './views/Tasks';
-import { JoinShareDialog, loadPending, clearPending, parseShareUrl, type PendingJoin } from './views/gacb/ShareSteps';
+import { JoinShareDialog, clearPending, loadPending, parseShareUrl } from './views/gacb/ShareSteps';
+import { JoinSpaceDialog, readSpaceJoin } from './views/space/Space';
 
 const IDS = ['tasks', 'items', 'inbox', 'settings'] as const;
 type View = (typeof IDS)[number];
 const TITLES: Record<View, string> = { tasks: 'Tasks', items: 'Items', inbox: 'Inbox', settings: 'Settings' };
 const read = (): View => { const h = location.hash.replace(/^#\/?/, '').split('?')[0] as View; return IDS.includes(h) ? h : 'tasks'; };
-// #/join?g=<payload>: a link someone shared data with, opened on a fresh device.
-const readJoin = (): PendingJoin | null => parseShareUrl(location.hash);
+
+// A link someone shared data with: #/join?g=<payload> for a share link, #gabe=<id>.<secret> for an encrypted space.
+const readJoin = () => parseShareUrl(location.hash);
 
 export function App() {
   const [view, setView] = useState<View>(read);
   const [join, setJoin] = useState(readJoin);
+  const [spaceJoin, setSpaceJoin] = useState(readSpaceJoin);
   const { state, ready, status, undo, redo, canUndo, canRedo, sync, cfg, auth } = useStore();
   useEffect(() => {
-    const on = () => { setView(read()); setJoin(readJoin()); };
+    const on = () => { setView(read()); setJoin(readJoin()); setSpaceJoin(readSpaceJoin()); };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -39,7 +42,7 @@ export function App() {
   }, [ready, auth]);
   useEffect(() => { document.title = `${TITLES[view]} - ${BRAND.name}`; }, [view]);
   if (!ready) return null;
-  const closeJoin = () => { setJoin(null); clearPending(); location.hash = '#/tasks'; };
+  const closeJoin = () => { setJoin(null); setSpaceJoin(null); clearPending(); location.hash = '#/tasks'; };
 
   const unread = live(state.inbox).filter((m) => !m.read).length;
   const views: ShellView[] = [
@@ -67,6 +70,7 @@ export function App() {
       {view === 'inbox' && <Inbox />}
       {view === 'settings' && <Settings />}
       {join && <JoinShareDialog scope={join.scope} refs={join.refs} onClose={closeJoin} />}
+      {spaceJoin && <JoinSpaceDialog share={spaceJoin} onClose={closeJoin} />}
     </AppShell>
   );
 }

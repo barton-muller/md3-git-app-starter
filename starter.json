@@ -39,8 +39,12 @@
     "src-tauri/gen/android/gradle.properties",
     "src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties",
     "src/gacb.ts",
+    "src/space.ts",
+    "src/gacbEndpoint.ts",
     "src/views/gacb/**",
+    "src/views/space/**",
     "scripts/check-gacb.mjs",
+    "tests/space.spec.ts",
     "scripts/check-starter.mjs"
   ],
   "watch": [
@@ -77,10 +81,12 @@
       "sync:starter",
       "rename",
       "test:gacb",
+      "test:space",
       "check:starter"
     ],
     "dependencies": [
       "git-as-backend",
+      "git-as-backend-e2e",
       "mtrl",
       "react",
       "react-dom",

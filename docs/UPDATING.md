@@ -17,10 +17,17 @@ The app's own identifier replaces the starter's inside copied files, so Android 
 ### What managed files expect from yours
 Managed code imports a few names from files you own. Keep them when you change them:
 - `src/model.ts`: `State`, `DATA_README`, `toFiles`, `fromFiles`, `isDataPath`, `mergeFile`, `mergeState`.
-- `src/store.tsx`: `useStore()` with `cfg`, `setCfg`, `auth`, `refreshAuth`, `status`, `sync`, `lastSynced`, `message`.
+- `src/store.tsx`: `useStore()` with `cfg`, `setCfg`, `auth`, `refreshAuth`, `status`, `sync`, `lastSynced`, `message`, `enterSpace`, `leaveSpace`.
 - `src/brand.ts`: `BRAND` with `name`, `short`, `tagline`, `storage`, `folder`, `repo`, `theme`, `auth`.
 - `src/icons.ts`: `icon(name)`.
 - `src/gacbKinds.ts`: `GACB_KINDS`, one entry per kind in `model.ts` (label, tick field, record fields), used by the share dialog.
+
+### Moving to 0.4.0 (encrypted shared spaces)
+0.4.0 adds encrypted shared spaces next to the share links ([ARCHITECTURE.md](ARCHITECTURE.md)). Links that exist keep working. By hand, in files your app owns:
+- `src/store.tsx`: take over `swap`, `enterSpace`, `leaveSpace` and the two checks in `sync` that drop a result when the data was switched.
+- `src/App.tsx`: `JoinSpaceDialog` and `readSpaceJoin` from `./views/space/Space`, next to the join dialog that is there.
+- `src/views/Settings.tsx`: `SpaceCard` from `./space/Space`.
+- Your views: replace what looked at `cfg.shares` by `allowed(cfg, kind)` from `src/sync.ts`. It also covers people who can only read a space.
 
 ## How updates arrive
 

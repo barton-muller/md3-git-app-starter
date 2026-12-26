@@ -5,6 +5,7 @@ import { useStore } from '../../store';
 import { configured } from '../../sync';
 import { Account, NewRepoDialog, SignedOut, SyncButton, addExisting, useChoose, useEvent, useSyncLine } from './parts';
 import { SharedListStep } from '../gacb/ShareSteps';
+import { SpaceSteps } from '../space/Space';
 import type { Connect } from './useConnect';
 
 export function Step({ n, title, done, body, trailing }: { n: number; title: string; done: boolean; body: React.ReactNode; trailing?: React.ReactNode }) {
@@ -19,9 +20,8 @@ export function Step({ n, title, done, body, trailing }: { n: number; title: str
   );
 }
 
-// Three numbered steps in one card. The repo step lists every repo as a radio row. A gacb share ("someone
-// shared a list with me") is a different, simpler flow — see ShareSteps.tsx — with no repo/account of our
-// own to choose.
+// Three numbered steps in one card. The repo step lists every repo as a radio row. Shared data has its
+// own steps, with no repo to choose: gacb/ShareSteps.tsx and space/Space.tsx.
 export function ConnectSteps({ c }: { c: Connect }) {
   const { cfg } = useStore();
   const choose = useChoose(c);
@@ -33,6 +33,7 @@ export function ConnectSteps({ c }: { c: Connect }) {
     if (r) choose(r);
   });
   if (cfg?.kind === 'gacb') return <SharedListStep />;
+  if (cfg?.kind === 'space') return <SpaceSteps cfg={cfg} />;
   const signed = c.state.phase === 'signed-in';
   const ok = configured(cfg);
   // The repo in use is saved on this device: show it at once, first, while the host is still listing the others.

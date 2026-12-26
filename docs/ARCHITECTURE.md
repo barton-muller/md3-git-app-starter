@@ -69,9 +69,36 @@ Limits: it is a few JSON files, not a database. Files are not encrypted, so the 
 
 Inside the Tauri shell the window is not a page the host can redirect to. So the app opens the sign-in in the system browser (`tauri-plugin-opener`) and listens on a loopback address `http://127.0.0.1:<port>/` (`tauri-plugin-oauth`, RFC 8252). The browser shows a themed "You are signed in" page (`src/signedIn.ts`) and the app finishes the sign-in and reloads. This needs `http://127.0.0.1` registered as a callback on each provider app, and `http://127.0.0.1`, `tauri://localhost` and `http://tauri.localhost` in the relay's `ALLOWED_ORIGINS`.
 
-## Sharing with other people (gacb)
+## Sharing with other people
 
-`src/gacb.ts` and `src/views/gacb/` are an optional add-on for [git-as-backend-central](https://github.com/barton-muller/git-as-backend-central): the owner creates a share link that lets someone else tick off, create or delete records of chosen kinds, without ever receiving the owner's git token. One share per kind is made behind the scenes and bundled into one link. `src/gacbKinds.ts` (app-owned) says which kinds exist, their labels, tick fields and record fields. Settings shows a *Share* card. `npm run test:gacb` proves it end to end against a local copy of the central service (needs `git-as-backend-central` next to the repo: `npm install git-as-backend-central@file:../git-as-backend-central --no-save`). An app that does not want it deletes the add-on files and the few `kind === 'gacb'` branches in `sync.ts`.
+| | Share a list | Encrypted shared space |
+|---|---|---|
+| For | A cleaning rota, a shopping list | Money, health, anything private |
+| Data | Lists in your own repo | A private repo of its own |
+| People may | Per kind: tick off, add, delete | Read, or read and change everything |
+| They need | The link, and a sign-in or a name | The link and a code |
+| Relay is given | Your sign-in token | A token for that one repo |
+| Relay can read the data | Yes, it checks each change | No |
+| Hosts | GitHub, GitLab, Codeberg | The same, and your own GitLab, Forgejo or Gitea |
+
+### Share a list (gacb)
+
+`src/gacb.ts` and `src/views/gacb/` are an optional add-on for [git-as-backend-central](https://github.com/barton-muller/git-as-backend-central): the owner creates a share link that lets someone else tick off, create or delete records of chosen kinds, without ever receiving the owner's git token. One share per kind is made behind the scenes and bundled into one link. `src/gacbKinds.ts` (app-owned) says which kinds exist, their labels, tick fields and record fields. Settings shows it as *Share a list* once signed in. Joining puts the person's own data aside, as for spaces below. `npm run test:gacb` proves it end to end against a local copy of the central service (needs `git-as-backend-central` next to the repo: `npm install git-as-backend-central@file:../git-as-backend-central --no-save`). An app that does not want it deletes the add-on files and the few `kind === 'gacb'` branches in `sync.ts`.
+
+### Encrypted shared spaces
+
+A shared space is a second set of data, for a group, in a private repo of its own. It is end-to-end encrypted with [git-as-backend-e2e](https://github.com/barton-muller/git-as-backend-e2e). People need no account on the git host: they reach it through [git-as-backend-central](https://github.com/barton-muller/git-as-backend-central), which moves ciphertext. The people are trusted, the relay is not.
+
+There is one way to set it up, on purpose:
+
+- **The owner pastes a token for only that repo.** It is checked on the device before the relay gets it (`checkToken`). Repos that are not private and tokens that the host shows to reach more are refused. What the host does not tell counts as fine; the package's README says how exact that is per host. The sign-in token is never used for a space.
+- **Each person gets a link and a random code of their own.** The link reaches ciphertext, the code opens it. The app shows them apart and asks to send them by different routes. Nobody can choose a passphrase.
+- **People can read, or read and change everything.** Finer permissions would need the relay to read the data.
+- **Removing someone** ends their link and encrypts everything with a new key. They keep what they have seen.
+
+On the device: the space replaces what the app shows, and the person's own data is put aside (`personal` in storage) until they leave. The two are never merged, unless the owner chooses to start with a copy. The keys are in IndexedDB and cannot be exported. The recovery code is stored until the owner confirms that it is saved. The list of people is in the space, readable by the owner only.
+
+Files: `src/space.ts`, `src/gacbEndpoint.ts` (the relay's address, also in the Content Security Policy; `VITE_GACB_ENDPOINT` changes it), `src/views/space/`. The relay must list the app's origin in `ALLOWED_ORIGINS`. `git-as-backend-e2e` is installed from its GitHub repo, pinned to a commit. `npm run test:space` runs a plain link, and an owner, a writer and a reader through the built app against the real relay code and a fake GitHub (needs `git-as-backend-central`, with its dependencies, next to this repo; skipped otherwise).
 
 ## UI
 
@@ -79,7 +106,7 @@ Inside the Tauri shell the window is not a page the host can redirect to. So the
 - **Layout** (`AppShell.tsx`): top bar with actions, a labelled bottom bar on phones, a navigation rail from 600 px, an optional floating pill (`?bar=pill`), and a floating action button.
 - **Icons:** inline SVG from Material Symbols through `src/icons.ts`; add a name to its glob to use another icon. No emoji, no icon fonts.
 - **Themes** (`src/theme.ts`): twelve mtrl themes, light, dark or system, three contrast levels, set on the root element as `data-theme`, `data-theme-mode`, `data-theme-contrast`. The default theme is bundled; the others load when chosen. The choice is saved on the device.
-- **Styles:** two files, loaded in this order. `shell.css` is the shared shell (managed by the starter, wrapped in `@layer shell`). `styles.css` is the app's own, unlayered, so it always wins over the shell, whatever the selector's specificity. To change how a shared part looks, override it in `styles.css`; never edit `shell.css`. Add-on UI such as the gacb share dialog brings its own managed stylesheet (`views/gacb/gacb.css`, also in the `shell` layer).
+- **Styles:** two files, loaded in this order. `shell.css` is the shared shell (managed by the starter, wrapped in `@layer shell`). `styles.css` is the app's own, unlayered, so it always wins over the shell, whatever the selector's specificity. To change how a shared part looks, override it in `styles.css`; never edit `shell.css`. Add-on UI such as the sharing dialogs brings its own managed stylesheets (`views/gacb/gacb.css`, `views/space/space.css`, also in the `shell` layer).
 
 ## Web app (PWA)
 

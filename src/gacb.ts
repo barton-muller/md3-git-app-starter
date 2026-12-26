@@ -1,6 +1,7 @@
 // Client for git-as-backend-central (gacb): Mode 2 (peer sharing), letting the owner of this app's data
 // hand an invitee a scoped share — which kinds, and what they may do to each — without ever giving the
-// invitee the owner's real git token. See appdev/projects/gacb-design.md for the design.
+// invitee the owner's real git token. Not encrypted: gacb reads the records to check each change. For private
+// data there are encrypted shared spaces, see space.ts. See appdev/projects/gacb-design.md for the design.
 //
 // gacb's own permission object is one path (file) with one ops list (see git-as-backend-central/src/
 // permission.js) — a share can't mix rules for two files. This app lets the owner grant several kinds
@@ -12,8 +13,9 @@ import { BRAND } from './brand.ts';
 import { GACB_KINDS } from './gacbKinds.ts';
 import { FILE, KINDS, type Kind } from './model.ts';
 import type { ProviderId } from './auth.ts';
+import { GACB_ENDPOINT } from './gacbEndpoint.ts';
 
-export const GACB_ENDPOINT = (import.meta.env?.VITE_GACB_ENDPOINT as string | undefined) || 'https://git-as-backend-central.barton-fna.workers.dev';
+export { GACB_ENDPOINT };
 
 export interface ShareInfo { shareId: string; secret: string }
 

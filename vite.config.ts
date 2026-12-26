@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BRAND } from './src/brand';
+import { GACB_ENDPOINT } from './src/gacbEndpoint';
 
 const build = (() => {
   try { return execSync('git rev-parse --short HEAD').toString().trim(); } catch { return 'dev'; }
@@ -21,7 +22,7 @@ const csp = (): Plugin => {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    `connect-src 'self' https://api.github.com https://gitlab.com https://codeberg.org ${new URL(relay).origin}${extra}${env.VITE_ALLOW_LOCAL_HOST === '1' ? ' http://localhost:3000 http://127.0.0.1:3000' : ''}`,
+    `connect-src 'self' https://api.github.com https://gitlab.com https://codeberg.org ${new URL(relay).origin} ${new URL(env.VITE_GACB_ENDPOINT || GACB_ENDPOINT).origin}${extra}${env.VITE_ALLOW_LOCAL_HOST === '1' ? ' http://localhost:3000 http://127.0.0.1:3000' : ''}`,
     "font-src 'self' data:",
     "worker-src 'self'",
     "manifest-src 'self'",

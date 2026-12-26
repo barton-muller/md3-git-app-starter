@@ -78,7 +78,7 @@ function CreateShareDialog({ onClose, onCreated }: { onClose: () => void; onCrea
   const canCreate = picked.length > 0 && !busy;
 
   const create = async () => {
-    if (!configured(cfg) || cfg.kind === 'gacb' || !cfg.provider || !auth) return;
+    if (!configured(cfg) || cfg.kind || !cfg.provider || !auth) return;
     setBusy(true); setErr('');
     try {
       const token = await freshAccess(cfg.provider);
@@ -166,7 +166,7 @@ export function ShareCard() {
   const [creating, setCreating] = useState(false);
   const [justCreated, setJustCreated] = useState(false);
   useEffect(() => { void loadOwned().then(setOwned); }, []);
-  if (!configured(cfg) || cfg.kind === 'gacb' || !cfg.provider || !auth) return null;
+  if (!configured(cfg) || cfg.kind || !cfg.provider || !auth) return null;
 
   const add = (s: OwnedShare) => {
     const next = [...owned, s]; setOwned(next); void saveOwned(next);
@@ -176,7 +176,7 @@ export function ShareCard() {
 
   return (
     <>
-      <p className="line">Let other people access and make controlled changes to your data in this repo. You can revoke each link any time.</p>
+      <p className="line">For everyday data such as a cleaning rota. People open a link and can do only what you tick. Not encrypted: the relay between you can read the shared lists.</p>
       {owned.length > 0 && <div className="owned-shares">{owned.map((s) => <OwnedShareRow key={s.id} s={s} onRevoked={() => remove(s.id)} />)}</div>}
       <m-button variant="outlined" icon={icon('add')} onClick={() => setCreating(true)}>Create new link</m-button>
       {justCreated && <p className="line sub">Link copied to clipboard.</p>}
@@ -187,16 +187,16 @@ export function ShareCard() {
 
 // Invitee side, once joined: Settings shows this instead of account/repo steps, since there is neither to choose.
 export function SharedListStep() {
-  const { cfg, setCfg, status, message } = useStore();
+  const { cfg, leaveSpace, status, message } = useStore();
   const name = cfg?.kind === 'gacb' ? cfg.callerId : undefined;
   const kinds = cfg?.kind === 'gacb' ? cfg.shares.map((s) => GACB_KINDS[s.grant.kind].label).join(', ') : '';
   return (
     <ol className="steps">
       <Step n={1} title="Shared list" done body={
-        <p className="line">You're syncing someone else's {kinds || 'data'}{name ? ` as ${name}` : ''}. You can only do what they allowed — nothing else about their data can change from here.</p>
+        <p className="line">You're syncing someone else's {kinds || 'data'}{name ? ` as ${name}` : ''}. You can only do what they allowed — nothing else about their data can change from here. Your own data is kept aside and comes back when you leave.</p>
       } />
       {status === 'error' && <Step n={2} title="Sync" done={false} body={<p className="line err">Sync failed: {message}</p>} />}
-      <Step n={status === 'error' ? 3 : 2} title="Leave" done={false} body={<m-button variant="outlined" onClick={() => setCfg(null)}>Stop following this list</m-button>} />
+      <Step n={status === 'error' ? 3 : 2} title="Leave" done={false} body={<m-button variant="outlined" onClick={() => void leaveSpace()}>Stop following this list</m-button>} />
     </ol>
   );
 }
@@ -206,7 +206,7 @@ export function SharedListStep() {
 // (see savePending above) and they're sent to sign in rather than dead-ended. An 'anyone' share needs only
 // a name they choose themselves (self-asserted, not checked) — one name used for every bundled share.
 export function JoinShareDialog({ scope, refs, onClose }: { scope: ShareScope; refs: GacbShareRef[]; onClose: () => void }) {
-  const { auth, setCfg } = useStore();
+  const { auth, cfg, enterSpace } = useStore();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -233,7 +233,7 @@ export function JoinShareDialog({ scope, refs, onClose }: { scope: ShareScope; r
       // link works before saving it, so a bad link doesn't silently sit in Settings.
       await joinAll((shareId) => ({ secret: refs.find((r) => r.shareId === shareId)!.secret, token }));
       clearPending();
-      setCfg({ kind: 'gacb', shares: refs, provider: auth.provider } as GacbConfig);
+      await enterSpace({ kind: 'gacb', shares: refs, provider: auth.provider } as GacbConfig);
       onClose();
     } catch (e: any) { setErr(e.message ?? String(e)); }
     setBusy(false);
@@ -246,12 +246,17 @@ export function JoinShareDialog({ scope, refs, onClose }: { scope: ShareScope; r
       const callerId = name.trim();
       await joinAll((shareId) => ({ secret: refs.find((r) => r.shareId === shareId)!.secret, callerId }));
       clearPending();
-      setCfg({ kind: 'gacb', shares: refs, callerId } as GacbConfig);
+      await enterSpace({ kind: 'gacb', shares: refs, callerId } as GacbConfig);
       onClose();
     } catch (e: any) { setErr(e.message ?? String(e)); }
     setBusy(false);
   };
 
+  if (cfg?.kind === 'space') return (
+    <Dialog open title="You are in a shared space" onClose={onClose} actions={<m-button variant="filled" onClick={onClose}>Close</m-button>}>
+      <p className="line">Leave it in Settings first, then open the link again.</p>
+    </Dialog>
+  );
   const needsSignIn = scope === 'verified' && !auth;
   const canJoin = scope === 'verified' ? !!auth : !!name.trim();
   const kinds = refs.map((r) => GACB_KINDS[r.grant.kind].label).join(', ');

@@ -3,7 +3,7 @@ import type { SyncBase } from 'git-as-backend/merge';
 import { finishSignIn, loadAuth, type AuthState } from './auth';
 import { emptyState, id as newId, mergeState, type Kind, type Rec, type State } from './model';
 import { sampleState } from './sample';
-import { get, set } from './storage';
+import { del, get, set } from './storage';
 import { configured, syncNow, type SyncConfig } from './sync';
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'error';
@@ -21,6 +21,8 @@ interface Api {
   clearSamples: () => void;
   cfg: SyncConfig | null;
   setCfg: (c: SyncConfig | null) => void;
+  enterSpace: (c: SyncConfig, copy?: boolean) => Promise<void>;
+  leaveSpace: () => Promise<void>;
   auth: AuthState | null;
   refreshAuth: () => Promise<void>;
   status: SyncStatus;
@@ -80,6 +82,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setStatus('syncing');
     try {
       const out = await syncNow(c, stateRef.current, baseRef.current);
+      if (cfgRef.current !== c) return; // switched to other data meanwhile: this result does not belong to it
       baseRef.current = out.base;
       void set('base', out.base);
       commit(mergeState(stateRef.current, out.state)); // edits made while syncing are kept
@@ -87,6 +90,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setStatus('idle');
       setMessage('');
     } catch (e) {
+      if (cfgRef.current !== c) return;
       setStatus('error');
       setMessage(errText(e));
     } finally {
@@ -170,6 +174,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (configured(c)) void sync();
   }, [sync]);
 
+  const swap = useCallback((c: SyncConfig | null, next: State) => {
+    clearTimeout(timer.current);
+    undoRef.current = []; redoRef.current = []; sizes(); // undo must not carry a record from one place into the other
+    commit(next);
+    setCfg(c);
+  }, [commit, setCfg]);
+
+  // For share links and encrypted spaces. Shared data replaces what the device shows; the person's own data is put aside and comes
+  // back when they leave. The two are never merged, unless the owner asks to start a space with a copy.
+  const enterSpace = useCallback(async (c: SyncConfig, copy = false) => {
+    if (!cfgRef.current?.kind) await set('personal', { cfg: cfgRef.current, state: stateRef.current });
+    swap(c, copy ? stateRef.current : emptyState());
+  }, [swap]);
+  const leaveSpace = useCallback(async () => {
+    const own = await get<{ cfg: SyncConfig | null; state: State }>('personal');
+    const kept = cfgRef.current?.kind === 'gacb' ? stateRef.current : emptyState(); // a list joined before 0.4.0 put nothing aside
+    swap(own?.cfg ?? null, own?.state ?? kept);
+    await del('personal');
+  }, [swap]);
+
   const refreshAuth = useCallback(async () => { setAuth(await loadAuth().catch(() => null)); }, []);
 
   useEffect(() => {
@@ -197,7 +221,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [sync]);
 
   const api = useMemo<Api>(() => ({
-    ready, state, put, remove, undo, redo, canUndo: depth.undo > 0, canRedo: depth.redo > 0, clearSamples, cfg, setCfg, auth, refreshAuth, status, message, lastSynced, sync,
-  }), [ready, state, put, remove, undo, depth, undo, redo, clearSamples, cfg, setCfg, auth, refreshAuth, status, message, lastSynced, sync]);
+    ready, state, put, remove, undo, redo, canUndo: depth.undo > 0, canRedo: depth.redo > 0, clearSamples, cfg, setCfg, enterSpace, leaveSpace, auth, refreshAuth, status, message, lastSynced, sync,
+  }), [ready, state, put, remove, undo, depth, undo, redo, clearSamples, cfg, setCfg, enterSpace, leaveSpace, auth, refreshAuth, status, message, lastSynced, sync]);
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

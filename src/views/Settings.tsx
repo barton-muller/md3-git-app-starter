@@ -6,6 +6,7 @@ import { ConnectSteps } from './connect/ConnectSteps';
 import { About } from './settings/About';
 import { Appearance } from './settings/Appearance';
 import { ShareCard } from './gacb/ShareSteps';
+import { SpaceCard } from './space/Space';
 
 export function Settings() {
   const { state, cfg, clearSamples } = useStore();
@@ -16,13 +17,14 @@ export function Settings() {
   return (
     <>
       <Section title="Sync"><ConnectSteps c={c} /></Section>
-      {cfg?.kind !== 'gacb' && <Section title="Share"><ShareCard /></Section>}
+      {!cfg?.kind && cfg?.provider && <Section title="Share a list"><ShareCard /></Section>}
+      {!cfg?.kind && <Section title="Encrypted shared space"><SpaceCard /></Section>}
       <Appearance />
       <Section title="Data">
         <p className="line">{counts}.</p>
         {samples > 0 && (
           <>
-            <p className="line">{samples} sample records are on this device only and are never written to your repo.</p>
+            <p className="line">{samples} sample records are on this device only and are never written to a repo.</p>
             <m-button variant="outlined" onClick={clearSamples}>Clear sample data</m-button>
           </>
         )}

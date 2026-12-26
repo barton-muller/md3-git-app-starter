@@ -35,6 +35,8 @@ This is the specification. An app that meets it gets the shared look, sync, sign
 - MUST write one JSON file per kind into `<folder>/` of the user's repo, and keep `DATA_README` accurate: it is the description for people and AI agents.
 - MUST keep sample records marked `sample: true` and out of the synced files.
 - MUST treat repo data as untrusted: render it as React text. `dangerouslySetInnerHTML` only for bundled icon SVGs.
+- MUST hide what `allowed(cfg, kind)` from `sync.ts` does not allow: the person may be using data shared by someone else.
+- MUST NOT offer a plain share link for private data. The relay can read it; use an encrypted shared space.
 - SHOULD keep text that several people edit at once split into several records, because merging is per record.
 
 ## 5. UI
