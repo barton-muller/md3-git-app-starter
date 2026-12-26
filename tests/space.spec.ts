@@ -185,6 +185,7 @@ test('a sign-in or classic token is refused', async ({ browser, baseURL }) => {
   await page.getByRole('textbox', { name: 'Token' }).fill('ghp_classic');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('not a fine-grained token');
+  await expect(page.getByRole('alert')).toBeInViewport();
   expect(relayed).toEqual([]);
   await shot(page, 'setup');
 });

@@ -1,6 +1,6 @@
 // Shared spaces in Settings (see space.ts). SpaceCard starts one, SpaceSteps is what Settings shows while the device is in one,
 // JoinSpaceDialog is what opens from a link. Codes are only ever shown or typed here, never put in a link.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './space.css';
 import { Dialog } from '../../Dialog';
 import { invite, joinSpace, ownSpace, readSpaceLink, removeFromSpace, spaceLink, type OwnerSpace, type Person, type SpaceConfig } from '../../space';
@@ -42,6 +42,13 @@ function Copy({ label, value, share }: { label: string; value: string; share?: b
   );
 }
 
+// A dialog can be longer than a phone's screen: bring the message into view.
+function Failure({ text }: { text: string }) {
+  const el = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (text) el.current?.scrollIntoView({ block: 'nearest' }); }, [text]);
+  return text ? <p className="line err" role="alert" ref={el}>{text}</p> : null;
+}
+
 // Runs one action at a time and keeps its error.
 function useAction() {
   const [busy, setBusy] = useState(false);
@@ -79,11 +86,11 @@ function OwnSpaceDialog({ onClose }: { onClose: () => void }) {
       <m-textfield label="Repo address" variant="outlined" placeholder="https://github.com/you/shared" {...field('repo')} />
       <p className="line">2. {help.href ? <Out href={help.href}>Make a token for only that repo</Out> : 'Make a token for only that repo'}. {help.how}</p>
       <m-textfield label="Token" variant="outlined" type="password" {...field('token')} />
-      <p className="line sub">The relay gets this token. A token that reaches more is refused where the host tells us, so choose with care. When it expires, everyone you invited loses access until you invite them again.</p>
+      <p className="line sub">The relay gets this token. If it reaches more repos, we cannot always tell. When it expires, everyone you invited loses access until you invite them again.</p>
       <p className="line">Opening a space you already made? Then also enter its recovery code.</p>
       <m-textfield label="Recovery code" variant="outlined" {...field('code')} />
       {!f.code.trim() && <m-checkbox checked={copy} onChange={(e: any) => setCopy(!!e.target.checked)}>Start with a copy of the data on this device</m-checkbox>}
-      {err && <p className="line err" role="alert">{err}</p>}
+      <Failure text={err} />
     </Dialog>
   );
 }
@@ -139,7 +146,7 @@ function People({ cfg }: { cfg: OwnerSpace }) {
         </div>
       )}
       {busy && <p className="line sub">Removing, and encrypting everything with a new key...</p>}
-      {err && <p className="line err" role="alert">{err}</p>}
+      <Failure text={err} />
       <m-button variant="outlined" icon={icon('add')} onClick={() => setAdding(true)}>Invite</m-button>
       {adding && <InviteDialog cfg={cfg} onClose={() => setAdding(false)} onAdded={(p) => save([...people, p])} />}
     </>
@@ -172,7 +179,7 @@ function InviteDialog({ cfg, onClose, onAdded }: { cfg: OwnerSpace; onClose: () 
           <m-radio value="writer">Can read and change everything</m-radio>
           <m-radio value="reader">Can only read</m-radio>
         </m-radios>
-        {err && <p className="line err" role="alert">{err}</p>}
+        <Failure text={err} />
       </>}
     </Dialog>
   );
@@ -196,7 +203,7 @@ export function JoinSpaceDialog({ share, onClose }: { share: ShareRef; onClose: 
       </>}>
       <p className="line">Enter the code you were sent apart from this link. Your own data on this device is kept aside, not shared.</p>
       <m-textfield label="Code" variant="outlined" value={code} onInput={(e: any) => setCode(e.target.value)} onKeyDown={(e: any) => e.key === 'Enter' && !busy && code.trim() && void go()} />
-      {err && <p className="line err" role="alert">{err}</p>}
+      <Failure text={err} />
     </Dialog>
   );
 }
