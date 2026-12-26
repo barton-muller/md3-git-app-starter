@@ -10,27 +10,39 @@ import { Inbox } from './views/Inbox';
 import { Items } from './views/Items';
 import { Settings } from './views/Settings';
 import { Tasks } from './views/Tasks';
-import { JoinSpaceDialog, readJoin } from './views/gacb/Space';
+import { JoinShareDialog, clearPending, loadPending, parseShareUrl } from './views/gacb/ShareSteps';
+import { JoinSpaceDialog, readSpaceJoin } from './views/space/Space';
 
 const IDS = ['tasks', 'items', 'inbox', 'settings'] as const;
 type View = (typeof IDS)[number];
 const TITLES: Record<View, string> = { tasks: 'Tasks', items: 'Items', inbox: 'Inbox', settings: 'Settings' };
 const read = (): View => { const h = location.hash.replace(/^#\/?/, '').split('?')[0] as View; return IDS.includes(h) ? h : 'tasks'; };
 
+// A link someone shared data with: #/join?g=<payload> for a share link, #gabe=<id>.<secret> for an encrypted space.
+const readJoin = () => parseShareUrl(location.hash);
+
 export function App() {
   const [view, setView] = useState<View>(read);
   const [join, setJoin] = useState(readJoin);
-  const { state, ready, status, undo, redo, canUndo, canRedo, sync, cfg } = useStore();
+  const [spaceJoin, setSpaceJoin] = useState(readSpaceJoin);
+  const { state, ready, status, undo, redo, canUndo, canRedo, sync, cfg, auth } = useStore();
   useEffect(() => {
-    const on = () => { setView(read()); setJoin(readJoin()); };
+    const on = () => { setView(read()); setJoin(readJoin()); setSpaceJoin(readSpaceJoin()); };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
   // A sign-in that returns to this page rewrites the address without a hashchange: read it again once the start is done.
   useEffect(() => { if (ready) setView(read()); }, [ready]);
+  // A join link opened signed-out sends the person to sign in (ShareSteps.tsx's signInFirst), which rewrites
+  // the address to #/settings and would otherwise lose it. Resume it once they're back and signed in.
+  useEffect(() => {
+    if (!ready || !auth) return;
+    const pending = loadPending();
+    if (pending) setJoin(pending);
+  }, [ready, auth]);
   useEffect(() => { document.title = `${TITLES[view]} - ${BRAND.name}`; }, [view]);
   if (!ready) return null;
-  const closeJoin = () => { setJoin(null); location.hash = '#/tasks'; };
+  const closeJoin = () => { setJoin(null); setSpaceJoin(null); clearPending(); location.hash = '#/tasks'; };
 
   const unread = live(state.inbox).filter((m) => !m.read).length;
   const views: ShellView[] = [
@@ -57,7 +69,8 @@ export function App() {
       {view === 'items' && <Items />}
       {view === 'inbox' && <Inbox />}
       {view === 'settings' && <Settings />}
-      {join && <JoinSpaceDialog share={join} onClose={closeJoin} />}
+      {join && <JoinShareDialog scope={join.scope} refs={join.refs} onClose={closeJoin} />}
+      {spaceJoin && <JoinSpaceDialog share={spaceJoin} onClose={closeJoin} />}
     </AppShell>
   );
 }

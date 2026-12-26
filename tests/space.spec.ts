@@ -1,4 +1,4 @@
-// Shared spaces through the built app: an owner, an invited writer and a reader, each in their own browser context, against the real
+// Sharing through the built app: a plain share link, and shared spaces with an owner, an invited writer and a reader, each in their own browser context, against the real
 // git-as-backend-central Worker and a fake GitHub. Needs git-as-backend-central with its dependencies next to this repo (or GABC_DIR).
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 // @ts-ignore no types: a test helper of git-as-backend
 import { fakes } from 'git-as-backend/testing';
+import { kindPermission, type KindGrant } from '../src/gacb';
+import { BRAND } from '../src/brand';
 import { GACB_ENDPOINT } from '../src/gacbEndpoint';
 
 const dir = resolve(process.env.GABC_DIR ?? '../git-as-backend-central');
@@ -41,7 +43,14 @@ async function world(browser: Browser, baseURL: string) {
     await page.goto(`/${hash}`);
     return page;
   };
-  return { server, relayed, device };
+  // What the owner's "Create link" does, without a sign-in.
+  const plainLink = async (grant: KindGrant) => {
+    const body = { repoUrl: REPO, folder: BRAND.folder, hostToken: 'ghu_signin', ownerId: 'me', mode: 'peer', permission: kindPermission(grant, 'anyone') };
+    const res = await worker.fetch(new Request(`${GACB_ENDPOINT}/shares`, { method: 'POST', headers: { Origin: env.ALLOWED_ORIGINS }, body: JSON.stringify(body) }), env);
+    const refs = [{ ...(await res.json()), grant }];
+    return `#/join?g=${btoa(encodeURIComponent(JSON.stringify({ scope: 'anyone', refs })))}`;
+  };
+  return { server, relayed, device, plainLink };
 }
 
 // SHOTS=<folder> keeps pictures of the dialogs.
@@ -178,4 +187,37 @@ test('a sign-in or classic token is refused', async ({ browser, baseURL }) => {
   await expect(page.getByRole('alert')).toContainText('not a fine-grained token');
   expect(relayed).toEqual([]);
   await shot(page, 'setup');
+});
+
+test('a plain share link: only what was allowed, own data stays out, and never from inside a space', async ({ browser, baseURL }) => {
+  const { server, relayed, device, plainLink } = await world(browser, baseURL!);
+  const file = `${BRAND.folder}/tasks.json`;
+  server.seed({ 'README.md': 'hello', [file]: JSON.stringify({ bath: { id: 'bath', text: 'Clean bath', done: false, updatedAt: 1 } }) });
+  const hash = await plainLink({ kind: 'tasks', tick: true, create: true });
+  const friend = await device();
+  await addTask(friend, 'friend diary');
+  await friend.goto(`/${hash}`);
+  await friend.getByRole('textbox', { name: 'Your name' }).fill('Robin');
+  await friend.getByRole('button', { name: 'Join', exact: true }).click();
+  await expect(friend.getByText('Clean bath')).toBeVisible();
+  await expect(friend.getByText('friend diary')).toHaveCount(0);
+  await expect(friend.getByRole('button', { name: 'Delete Clean bath' })).toHaveCount(0);
+  await friend.getByRole('checkbox', { name: 'Clean bath' }).click();
+  await addTask(friend, 'Mop floor');
+  await sync(friend);
+  const stored = server.files()[file];
+  expect(JSON.parse(stored).bath.done).toBe(true);
+  expect(stored).toContain('Mop floor');
+  expect(stored + relayed.join()).not.toContain('friend diary');
+  await settings(friend);
+  await friend.getByRole('button', { name: 'Stop following this list' }).click();
+  await friend.goto('/#/tasks');
+  await expect(friend.getByText('friend diary')).toBeVisible();
+  await expect(friend.getByText('Clean bath')).toHaveCount(0);
+
+  const owner = await (await world(browser, baseURL!)).device(); // a space has a repo of its own
+  await setUp(owner);
+  await owner.goto(`/${hash}`);
+  await expect(owner.getByText('Leave it in Settings first')).toBeVisible();
+  await expect(owner.getByRole('button', { name: 'Join', exact: true })).toHaveCount(0);
 });

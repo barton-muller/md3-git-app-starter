@@ -4,7 +4,7 @@ import { finishSignIn, loadAuth, type AuthState } from './auth';
 import { emptyState, id as newId, mergeState, type Kind, type Rec, type State } from './model';
 import { sampleState } from './sample';
 import { del, get, set } from './storage';
-import { canEdit, configured, syncNow, type SyncConfig } from './sync';
+import { configured, syncNow, type SyncConfig } from './sync';
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'error';
 interface UndoStep { kind: Kind; id: string; prev: Rec | undefined }
@@ -21,7 +21,6 @@ interface Api {
   clearSamples: () => void;
   cfg: SyncConfig | null;
   setCfg: (c: SyncConfig | null) => void;
-  canEdit: boolean;
   enterSpace: (c: SyncConfig, copy?: boolean) => Promise<void>;
   leaveSpace: () => Promise<void>;
   auth: AuthState | null;
@@ -180,10 +179,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     commit(next);
   }, [commit]);
 
-  // A shared space replaces what the device shows; the person's own data is put aside and comes back when they leave. The two are
+  // For share links and spaces alike. Shared data replaces what the device shows; the person's own data is put aside and comes back when they leave. The two are
   // never merged, unless the owner asks to start the space with a copy.
   const enterSpace = useCallback(async (c: SyncConfig, copy = false) => {
-    if (cfgRef.current?.kind !== 'space') await set('personal', { cfg: cfgRef.current, state: stateRef.current });
+    if (!cfgRef.current?.kind) await set('personal', { cfg: cfgRef.current, state: stateRef.current });
     clearTimeout(timer.current);
     cfgRef.current = c; // from here on a running sync drops its result
     swapState(copy ? stateRef.current : emptyState());
@@ -191,9 +190,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [setCfg, swapState]);
   const leaveSpace = useCallback(async () => {
     const own = await get<{ cfg: SyncConfig | null; state: State }>('personal');
+    const kept = cfgRef.current?.kind === 'gacb' ? stateRef.current : emptyState(); // a list joined before 0.4.0 put nothing aside
     clearTimeout(timer.current);
     cfgRef.current = own?.cfg ?? null;
-    swapState(own?.state ?? emptyState());
+    swapState(own?.state ?? kept);
     setCfg(own?.cfg ?? null);
     await del('personal');
   }, [setCfg, swapState]);
@@ -225,7 +225,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [sync]);
 
   const api = useMemo<Api>(() => ({
-    ready, state, put, remove, undo, redo, canUndo: depth.undo > 0, canRedo: depth.redo > 0, clearSamples, cfg, setCfg, canEdit: canEdit(cfg), enterSpace, leaveSpace, auth, refreshAuth, status, message, lastSynced, sync,
+    ready, state, put, remove, undo, redo, canUndo: depth.undo > 0, canRedo: depth.redo > 0, clearSamples, cfg, setCfg, enterSpace, leaveSpace, auth, refreshAuth, status, message, lastSynced, sync,
   }), [ready, state, put, remove, undo, depth, undo, redo, clearSamples, cfg, setCfg, enterSpace, leaveSpace, auth, refreshAuth, status, message, lastSynced, sync]);
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

@@ -25,7 +25,7 @@ This is the specification. An app that meets it gets the shared look, sync, sign
 
 ## 3. Files the app owns and files the starter owns
 - MUST NOT edit managed files in the app (`starter.json`, `managed`). Change the starter and release it, or list the file in `.starter-ignore` with a reason in a comment. `npm run check:starter` fails when a managed file differs from the synced version.
-- MUST keep what managed code imports from app files: `model.ts` exports `State`, `DATA_README`, `toFiles`, `fromFiles`, `isDataPath`, `mergeFile`, `mergeState`, `emptyState`; `store.tsx` exports `useStore()`; `brand.ts` exports `BRAND`; `icons.ts` exports `icon()`.
+- MUST keep what managed code imports from app files: `model.ts` exports `State`, `DATA_README`, `toFiles`, `fromFiles`, `isDataPath`, `mergeFile`, `mergeState`, `emptyState`; `store.tsx` exports `useStore()`; `brand.ts` exports `BRAND`; `icons.ts` exports `icon()`; `gacbKinds.ts` exports `GACB_KINDS`, the label, tick field and record fields of every kind in `model.ts` (used by the share dialog).
 - Watched files (`src-tauri/`, `main.tsx`, `store.tsx`, `App.tsx`, `styles.css`, `views/Settings.tsx`, `icons.ts`) are the app's, but the sync reports when the starter's version differs. Read the release notes.
 
 ## 4. Data
@@ -35,8 +35,8 @@ This is the specification. An app that meets it gets the shared look, sync, sign
 - MUST write one JSON file per kind into `<folder>/` of the user's repo, and keep `DATA_README` accurate: it is the description for people and AI agents.
 - MUST keep sample records marked `sample: true` and out of the synced files.
 - MUST treat repo data as untrusted: render it as React text. `dangerouslySetInnerHTML` only for bundled icon SVGs.
-- MUST hide what changes data when `canEdit` from `useStore()` is false: the person can only read this shared space.
-- MUST NOT send a sign-in token to git-as-backend-central. Sharing goes through a shared space only.
+- MUST hide what `allowed(cfg, kind)` from `sync.ts` does not allow: the person may be using data shared by someone else.
+- MUST NOT offer a plain share link for private data. The relay can read it; use an encrypted shared space.
 - SHOULD keep text that several people edit at once split into several records, because merging is per record.
 
 ## 5. UI

@@ -1,0 +1,7 @@
+/* Styles for shared spaces (Space.tsx). Managed by the starter, imported by Space.tsx. */
+@layer shell {
+  .copyrow { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+  .copyrow code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; padding: 8px 12px; border-radius: var(--mtrl-sys-shape-corner-small, 8px); background: var(--mtrl-sys-color-surface-container-high); color: var(--mtrl-sys-color-on-surface); }
+  .people { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 16px; }
+  .person { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: var(--mtrl-sys-shape-corner-medium, 12px); background: var(--mtrl-sys-color-surface-container-high); }
+}

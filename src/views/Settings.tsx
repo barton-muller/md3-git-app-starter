@@ -5,7 +5,8 @@ import { useConnect } from './connect/useConnect';
 import { ConnectSteps } from './connect/ConnectSteps';
 import { About } from './settings/About';
 import { Appearance } from './settings/Appearance';
-import { ShareCard } from './gacb/Space';
+import { ShareCard } from './gacb/ShareSteps';
+import { SpaceCard } from './space/Space';
 
 export function Settings() {
   const { state, cfg, clearSamples } = useStore();
@@ -16,7 +17,8 @@ export function Settings() {
   return (
     <>
       <Section title="Sync"><ConnectSteps c={c} /></Section>
-      {cfg?.kind !== 'space' && <Section title="Shared space"><ShareCard /></Section>}
+      {!cfg?.kind && cfg?.provider && <Section title="Share a list"><ShareCard /></Section>}
+      {!cfg?.kind && <Section title="Encrypted shared space"><SpaceCard /></Section>}
       <Appearance />
       <Section title="Data">
         <p className="line">{counts}.</p>

@@ -1,9 +1,9 @@
-// Shared spaces in Settings (see gacb.ts). ShareCard starts one, SpaceSteps is what Settings shows while the device is in one,
+// Shared spaces in Settings (see space.ts). SpaceCard starts one, SpaceSteps is what Settings shows while the device is in one,
 // JoinSpaceDialog is what opens from a link. Codes are only ever shown or typed here, never put in a link.
 import { useEffect, useState } from 'react';
-import './gacb.css';
+import './space.css';
 import { Dialog } from '../../Dialog';
-import { invite, joinSpace, ownSpace, readSpaceLink, removeFromSpace, spaceLink, type OwnerSpace, type Person, type SpaceConfig } from '../../gacb';
+import { invite, joinSpace, ownSpace, readSpaceLink, removeFromSpace, spaceLink, type OwnerSpace, type Person, type SpaceConfig } from '../../space';
 import { icon } from '../../icons';
 import * as storage from '../../storage';
 import { useStore } from '../../store';
@@ -11,7 +11,7 @@ import { Step } from '../connect/ConnectSteps';
 import { SyncButton, useSyncLine } from '../connect/parts';
 
 type ShareRef = NonNullable<ReturnType<typeof readSpaceLink>>;
-export const readJoin = () => readSpaceLink(location.href);
+export const readSpaceJoin = () => readSpaceLink(location.href);
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const peopleKey = (c: OwnerSpace) => `space-people:${c.session.vault}`;
 
@@ -39,11 +39,11 @@ function useAction() {
   return { busy, err, run };
 }
 
-export function ShareCard() {
+export function SpaceCard() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <p className="line">Work on the same data with people you trust. It is encrypted on your devices: neither GitHub nor the relay between you can read it.</p>
+      <p className="line">For private data. A separate repo, encrypted on your devices: neither GitHub nor the relay between you can read it. People can read, or read and change everything.</p>
       <m-button variant="outlined" icon={icon('add')} onClick={() => setOpen(true)}>Set up a shared space</m-button>
       {open && <OwnSpaceDialog onClose={() => setOpen(false)} />}
     </>
